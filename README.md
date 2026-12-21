@@ -11,11 +11,11 @@ Reemplaza las terminales WAP: usa las mismas tablas `WAPSESSION`, `WAPDETALLE`, 
    - **Pistola lectora** Bluetooth/USB o **código a mano** + Enter.
    - **Buscar por nombre**.
    - Cada lectura suma 1, 6, 12, 24 u otra cantidad, o **pregunta cuántas**. Pito y vibración en cada lectura, **deshacer** y **cambiar cantidad**.
-   - El código de barras se traduce a la referencia de Distrileco con la vista `barrasinventario` (`CODIGOBARRAS` → `referencia`); también se puede escribir la referencia (ej. `0008`). Si el producto no tiene saldo en esa bodega, se cuenta igual con saldo 0.
+   - El código de barras se traduce a la referencia de Distrileco con la vista `barrasinventario` (`CODIGOBARRAS` → `referencia`); también se puede escribir la referencia (ej. `0008`). El **saldo del sistema** es el mismo del kardex de Softbusiness: sale de `saldosbodega_2000` para la bodega y el mes (`saldo_inicial + compras − ventas + entradas_especiales − salidas_especiales`). Si el producto no tiene saldo en esa bodega, se cuenta igual con saldo 0.
    - Cada lectura se graba en `WAPDETALLE` (SALDO, CANT, DIFERENCIA = CANT − SALDO).
 4. **Cerrar y generar informe**: pide la **fila/ubicación**, crea el encabezado en `WAPINFORME` (con la hora real de Colombia), copia las líneas a `WAPDETINF` y libera la sesión. Todo en una sola transacción.
 5. **Informes** con su detalle y descarga a CSV (Excel).
-6. **Comparativo** sistema vs. conteo por bodega (avance, exactitud, faltantes y sobrantes en pesos a costo ponderado). Solo para PRIV `administrador` y `consulta`.
+6. **Comparativo** sistema (saldo del mes en `saldosbodega_2000`) vs. conteo de los informes cerrados, por bodega y mes (avance, exactitud, faltantes y sobrantes en pesos a costo ponderado). Solo para PRIV `administrador` y `consulta`.
 
 Español e inglés. Varios celulares a la vez (cada usuario lleva su propio conteo).
 

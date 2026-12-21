@@ -276,7 +276,7 @@ async function leido(cod, manual){
   ultimoCod = { c:cod, ts:Date.now() };
   PAUSA = true; estadoCam('…');
   try{
-    const p = await api(`/producto?cod=${encodeURIComponent(cod)}&bodega=${encodeURIComponent(SES.bodega)}`);
+    const p = await api(`/producto?cod=${encodeURIComponent(cod)}&bodega=${encodeURIComponent(SES.bodega)}&mes=${encodeURIComponent(SES.mes)}`);
     if(p.nuevoEnBodega) toast(`${p.descrip} ${t('sinSaldoB')}`, 3500);
     if(MODO==='preguntar'){ PAUSA=false; pedirCantidad(p,'sumar'); return; }
     await enviar(p.referencia, POR, 'sumar');
@@ -320,7 +320,7 @@ function buscarNombre(){
   $('bNo').onclick=cerrarModal; let tm;
   $('bQ').oninput = e => { clearTimeout(tm); const q=e.target.value.trim(); tm=setTimeout(async()=>{
     if(q.length<2){ $('bRes').innerHTML=''; return; }
-    try{ const r = await api(`/buscar?q=${encodeURIComponent(q)}&bodega=${encodeURIComponent(SES.bodega)}`);
+    try{ const r = await api(`/buscar?q=${encodeURIComponent(q)}&bodega=${encodeURIComponent(SES.bodega)}&mes=${encodeURIComponent(SES.mes)}`);
       $('bRes').innerHTML = r.length ? r.map(p=>`<div class="item" data-r="${esc(p.referencia)}"><div class="crece"><div class="t">${esc(p.descrip)}</div><div class="s">${esc(p.referencia)} · ${t('saldo')} ${n0(p.saldo)} ${esc(p.medida||'')}</div></div></div>`).join('') : `<div class="vacio">${t('ninguno')}</div>`;
       $('bRes').querySelectorAll('[data-r]').forEach(el=>el.onclick=()=>{ const p=r.find(x=>x.referencia===el.dataset.r); cerrarModal(); pedirCantidad(p,'sumar'); });
     }catch(err){ $('bRes').innerHTML=`<div class="vacio">${t('sinServidor')}</div>`; } },300); };
@@ -406,12 +406,13 @@ let COMP=[], FIL_C='todos', BUS_C='';
 async function vComparativo(){
   VISTA = vComparativo; pararCamara(); cabecera(t('comparativo'));
   const b = localStorage.getItem('inv_bodega')||'';
-  main.innerHTML = `<div class="card"><label class="lb">${t('bodega')}</label><select class="input" id="pB"><option value="">${t('eligeBodega')}</option>${((CONF&&CONF.bodegas)||[]).map(x=>`<option ${x===b?'selected':''}>${esc(x)}</option>`).join('')}</select>
+  main.innerHTML = `<div class="card"><div class="fila"><div><label class="lb">${t('bodega')}</label><select class="input" id="pB"><option value="">${t('eligeBodega')}</option>${((CONF&&CONF.bodegas)||[]).map(x=>`<option ${x===b?'selected':''}>${esc(x)}</option>`).join('')}</select></div>
+    <div><label class="lb">${t('mes')}</label><input class="input" id="pM" inputmode="numeric" maxlength="6" value="${esc((CONF&&CONF.mes)||'')}"></div></div>
     <div class="acciones"><button class="btn" id="pVer">${t('recarga')}</button><button class="btn sec" id="pVol">${t('volver')}</button></div></div><div id="pRes"></div>${pie()}`;
   $('pVol').onclick=()=>vInicio();
   const cargar = async () => { const bod=$('pB').value; if(!bod){ toast(t('eligeBodega')); return; } localStorage.setItem('inv_bodega',bod);
     $('pRes').innerHTML=`<div class="card"><div class="vacio">${t('cargando')}</div></div>`;
-    try{ COMP = await api('/comparativo?bodega='+encodeURIComponent(bod)); pintarComp(bod); }
+    try{ COMP = await api('/comparativo?bodega='+encodeURIComponent(bod)+'&mes='+encodeURIComponent($('pM').value.trim())); pintarComp(bod); }
     catch(e){ if(e.message!=='sesion') $('pRes').innerHTML=`<div class="card"><div class="vacio">${e.status===403?t('sinPermiso'):t('sinServidor')}</div></div>`; } };
   $('pVer').onclick=cargar; if(b) cargar();
 }

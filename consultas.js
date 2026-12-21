@@ -18,51 +18,58 @@ module.exports = {
 
   // Bodegas disponibles (se guardan en memoria 10 minutos)
   bodegas: `
-    SELECT DISTINCT RTRIM(CAST(bodega AS varchar(20))) AS bodega
-    FROM general_comparativo_gyg_wap22
-    WHERE bodega IS NOT NULL
+    SELECT DISTINCT RTRIM(bodega) AS bodega
+    FROM saldosbodega_2000
+    WHERE mes = @mes AND bodega IS NOT NULL
     ORDER BY 1`,
+
+  // Saldo real del mes por bodega (igual al kardex de Softbusiness):
+  // saldo_inicial + compras - ventas + entradas_especiales - salidas_especiales (tabla saldosbodega_2000)
 
   // Producto por código leído: el código de barras se traduce a la referencia con la vista
   // barrasinventario (CODIGOBARRAS -> referencia). También sirve escribir la referencia (ej. 0008).
   producto: `
-    SELECT TOP 1 RTRIM(g.referencia) AS referencia, RTRIM(g.nombre_producto) AS descrip,
-           RTRIM(g.unidad_de_medida) AS medida, ISNULL(g.saldo_final_gyg,0) AS saldo,
-           RTRIM(g.referencia_proveedor) AS ref_prov, g.ACTIVO AS activo
-    FROM general_comparativo_gyg_wap22 g
-    WHERE RTRIM(CAST(g.bodega AS varchar(20))) = @bodega
-      AND (RTRIM(g.referencia) = @cod
-           OR RTRIM(g.referencia) IN (SELECT RTRIM(b.referencia) FROM barrasinventario b WHERE RTRIM(b.CODIGOBARRAS) = @cod))
-    ORDER BY g.FECHA DESC`,
+    SELECT TOP 1 RTRIM(b.referencia) AS referencia, RTRIM(b.nombre_producto) AS descrip,
+           RTRIM(b.unidad_de_medida) AS medida, RTRIM(b.referencia_proveedor) AS ref_prov, b.ACTIVO AS activo,
+           ISNULL(x.saldo, 0) AS saldo, CASE WHEN x.n IS NULL THEN 1 ELSE 0 END AS nuevoEnBodega
+    FROM barrasinventario b
+    OUTER APPLY (SELECT COUNT(*) AS n,
+                        SUM(s.saldo_inicial + s.compras - s.ventas + s.entradas_especiales - s.salidas_especiales) AS saldo
+                 FROM saldosbodega_2000 s
+                 WHERE s.bodega = @bodega AND s.mes = @mes AND s.referencia = b.referencia
+                 HAVING COUNT(*) > 0) x
+    WHERE RTRIM(b.CODIGOBARRAS) = @cod OR RTRIM(b.referencia) = @cod
+    ORDER BY CASE WHEN RTRIM(b.CODIGOBARRAS) = @cod THEN 0 ELSE 1 END`,
 
-  // Si el producto existe pero no aparece en esa bodega: se cuenta con saldo 0 (sale como sobrante)
-  productoSinSaldo: `
-    SELECT TOP 1 RTRIM(referencia) AS referencia, RTRIM(nombre_producto) AS descrip,
-           RTRIM(unidad_de_medida) AS medida, 0 AS saldo,
-           RTRIM(referencia_proveedor) AS ref_prov, ACTIVO AS activo
-    FROM barrasinventario
-    WHERE RTRIM(CODIGOBARRAS) = @cod OR RTRIM(referencia) = @cod`,
-
-  // Búsqueda por nombre o parte del código
+  // Búsqueda por nombre, referencia, proveedor o parte del código de barras
   buscar: `
-    SELECT TOP 40 RTRIM(referencia) AS referencia, RTRIM(nombre_producto) AS descrip,
-           RTRIM(unidad_de_medida) AS medida, ISNULL(saldo_final_gyg,0) AS saldo,
-           RTRIM(referencia_proveedor) AS ref_prov
-    FROM general_comparativo_gyg_wap22
-    WHERE RTRIM(CAST(bodega AS varchar(20))) = @bodega
-      AND (nombre_producto LIKE @q OR referencia LIKE @q OR referencia_proveedor LIKE @q
-           OR referencia IN (SELECT b.referencia FROM barrasinventario b WHERE b.CODIGOBARRAS LIKE @q))
-    ORDER BY nombre_producto`,
+    SELECT TOP 40 RTRIM(b.referencia) AS referencia, RTRIM(MAX(b.nombre_producto)) AS descrip,
+           RTRIM(MAX(b.unidad_de_medida)) AS medida, RTRIM(MAX(b.referencia_proveedor)) AS ref_prov,
+           ISNULL((SELECT SUM(s.saldo_inicial + s.compras - s.ventas + s.entradas_especiales - s.salidas_especiales)
+                   FROM saldosbodega_2000 s WHERE s.bodega = @bodega AND s.mes = @mes AND s.referencia = b.referencia), 0) AS saldo
+    FROM barrasinventario b
+    WHERE b.nombre_producto LIKE @q OR b.referencia LIKE @q OR b.referencia_proveedor LIKE @q OR b.CODIGOBARRAS LIKE @q
+    GROUP BY b.referencia
+    ORDER BY MAX(b.nombre_producto)`,
 
-  // Comparativo sistema vs conteo de una bodega
+  // Comparativo sistema vs conteo de una bodega y un mes
+  // conteo = lo de los informes cerrados (WAPINFORME + WAPDETINF) de esa bodega y mes
   comparativo: `
-    SELECT TOP 5000 RTRIM(referencia) AS referencia, RTRIM(nombre_producto) AS descrip,
-           RTRIM(unidad_de_medida) AS medida, ISNULL(saldo_final_gyg,0) AS saldo,
-           Conteo AS conteo, ISNULL(costo_ponderado_final,0) AS costo,
-           RTRIM(referencia_proveedor) AS ref_prov, ACTIVO AS activo
-    FROM general_comparativo_gyg_wap22
-    WHERE RTRIM(CAST(bodega AS varchar(20))) = @bodega
-    ORDER BY nombre_producto`,
+    SELECT TOP 5000 RTRIM(s.referencia) AS referencia, RTRIM(k.nombre_producto) AS descrip,
+           RTRIM(k.unidad_de_medida) AS medida, RTRIM(k.referencia_proveedor) AS ref_prov,
+           SUM(s.saldo_inicial + s.compras - s.ventas + s.entradas_especiales - s.salidas_especiales) AS saldo,
+           MAX(s.costo_ponderado_final) AS costo,
+           (SELECT SUM(d.CANT) FROM WAPDETINF d INNER JOIN WAPINFORME i ON i.ID = d.ID
+             WHERE i.BODEGA = @bodega AND i.MES = @mes AND d.REFERENCIA = s.referencia) AS conteo
+    FROM saldosbodega_2000 s
+    OUTER APPLY (SELECT TOP 1 nombre_producto, unidad_de_medida, referencia_proveedor
+                 FROM barrasinventario b WHERE b.referencia = s.referencia) k
+    WHERE s.bodega = @bodega AND s.mes = @mes
+    GROUP BY s.referencia, k.nombre_producto, k.unidad_de_medida, k.referencia_proveedor
+    HAVING SUM(s.saldo_inicial + s.compras - s.ventas + s.entradas_especiales - s.salidas_especiales) <> 0
+        OR EXISTS (SELECT 1 FROM WAPDETINF d INNER JOIN WAPINFORME i ON i.ID = d.ID
+                   WHERE i.BODEGA = @bodega AND i.MES = @mes AND d.REFERENCIA = s.referencia)
+    ORDER BY k.nombre_producto`,
 
   // Informes ya cerrados
   informes: `

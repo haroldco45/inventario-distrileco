@@ -158,7 +158,7 @@ app.post('/api/logout', autenticado, (req, res) => {
 let cacheBodegas = { t: 0, lista: [] };
 app.get('/api/config', autenticado, h(async (req, res) => {
   if (Date.now() - cacheBodegas.t > 10 * 60e3) {
-    const r = await (await db()).request().query(Q.bodegas);
+    const r = await (await db()).request().input('mes', sql.VarChar(10), mesBogota()).query(Q.bodegas);
     cacheBodegas = { t: Date.now(), lista: r.recordset.map(x => x.bodega).filter(Boolean) };
   }
   res.json({
@@ -168,16 +168,17 @@ app.get('/api/config', autenticado, h(async (req, res) => {
 }));
 
 // ---------- Productos ----------
-async function buscarProducto(cod, bodega) {
-  const p = await db();
-  const c = String(cod).trim(), b = String(bodega).trim();
-  const r = await p.request().input('cod', sql.VarChar(60), c).input('bodega', sql.VarChar(20), b).query(Q.producto);
-  if (r.recordset[0]) return r.recordset[0];
-  const r2 = await p.request().input('cod', sql.VarChar(60), c).query(Q.productoSinSaldo);
-  return r2.recordset[0] ? { ...r2.recordset[0], nuevoEnBodega: true } : null;
+const mesValido = m => (/^\d{6}$/.test(String(m || '').trim()) ? String(m).trim() : mesBogota());
+async function buscarProducto(cod, bodega, mes) {
+  const r = await (await db()).request()
+    .input('cod', sql.VarChar(60), String(cod).trim())
+    .input('bodega', sql.VarChar(20), String(bodega).trim())
+    .input('mes', sql.VarChar(10), mesValido(mes))
+    .query(Q.producto);
+  return r.recordset[0] || null;
 }
 app.get('/api/producto', autenticado, h(async (req, res) => {
-  const p = await buscarProducto(req.query.cod || '', req.query.bodega || '');
+  const p = await buscarProducto(req.query.cod || '', req.query.bodega || '', req.query.mes);
   if (!p) return res.status(404).json({ error: 'noexiste' });
   res.json(p);
 }));
@@ -187,6 +188,7 @@ app.get('/api/buscar', autenticado, h(async (req, res) => {
   const r = await (await db()).request()
     .input('q', sql.VarChar(80), `%${q.replace(/[\[%_]/g, '[$&]')}%`)
     .input('bodega', sql.VarChar(20), String(req.query.bodega || '').trim())
+    .input('mes', sql.VarChar(10), mesValido(req.query.mes))
     .query(Q.buscar);
   res.json(r.recordset);
 }));
@@ -254,7 +256,7 @@ app.post('/api/conteo', autenticado, h(async (req, res) => {
   if (!s) return res.status(404).json({ error: 'nosesion' });
   const cant = Number(req.body.cant);
   if (!isFinite(cant) || Math.abs(cant) > 1e7) return res.status(400).json({ error: 'cantidad' });
-  const prod = await buscarProducto(req.body.referencia, s.bodega);
+  const prod = await buscarProducto(req.body.referencia, s.bodega, s.mes);
   if (!prod) return res.status(404).json({ error: 'noexiste' });
   const saldo = Number(prod.saldo) || 0;
   const p = await db();
@@ -346,7 +348,10 @@ app.get('/api/informes/:id', autenticado, h(async (req, res) => {
 }));
 app.get('/api/comparativo', autenticado, h(async (req, res) => {
   if (!puedeComparar(req.u)) return res.status(403).json({ error: 'permiso' });
-  const r = await (await db()).request().input('bodega', sql.VarChar(20), String(req.query.bodega || '').trim()).query(Q.comparativo);
+  const r = await (await db()).request()
+    .input('bodega', sql.VarChar(20), String(req.query.bodega || '').trim())
+    .input('mes', sql.VarChar(10), mesValido(req.query.mes))
+    .query(Q.comparativo);
   res.json(r.recordset);
 }));
 
