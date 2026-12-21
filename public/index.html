@@ -100,7 +100,7 @@ fila:'Fila / ubicación',filaNum:'Debe ser un número',cerrarQ:'Se guarda el inf
 vacia:'No hay nada contado todavía',informeOk:'Informe generado',lineas:'líneas',volver:'Volver',nuevoConteo:'Nuevo conteo',
 todos:'Todos',faltantes:'Faltantes',sobrantes:'Sobrantes',sinContar:'Sin contar',valFalt:'Faltante $',valSobr:'Sobrante $',neto:'Neto $',
 exportar:'Descargar CSV (Excel)',cargando:'Cargando…',ninguno:'Nada por aquí',usuarioCol:'Usuario',fecha:'Fecha',ref:'Ref.',desc:'Descripción',
-sesion:'Conteo',repite:'Ya leído hace un momento',error:'Algo falló',reintentar:'Reintentar',sinPermiso:'Su usuario no tiene permiso para ver el comparativo',
+sesion:'Conteo',repite:'Ya leído hace un momento',otraCam:'Cambiar cámara',linterna:'Linterna',lectorA:'Usar lector A',lectorB:'Probar lector B',error:'Algo falló',reintentar:'Reintentar',sinPermiso:'Su usuario no tiene permiso para ver el comparativo',
 avance:'Avance',exactitud:'Exactitud',recarga:'Actualizar',hecho:'Hecho por Vibras Positivas HM · Caucasia'},
 en:{titulo:'Distrileco Inventory',sub:'Stock count from your phone',heroP:'Scan barcodes with the camera and the count goes straight into factu50.',
 usuario:'User',clave:'Password',entrar:'Sign in',salir:'Sign out',malLogin:'Wrong user or password',bloqueado:'Too many attempts. Wait 10 minutes.',sinServidor:'Cannot reach the Distrileco server',
@@ -114,7 +114,7 @@ fila:'Row / location',filaNum:'Must be a number',cerrarQ:'The report is saved to
 vacia:'Nothing counted yet',informeOk:'Report created',lineas:'lines',volver:'Back',nuevoConteo:'New count',
 todos:'All',faltantes:'Short',sobrantes:'Over',sinContar:'Not counted',valFalt:'Short $',valSobr:'Over $',neto:'Net $',
 exportar:'Download CSV (Excel)',cargando:'Loading…',ninguno:'Nothing here',usuarioCol:'User',fecha:'Date',ref:'Ref.',desc:'Description',
-sesion:'Count',repite:'Already scanned a moment ago',error:'Something failed',reintentar:'Retry',sinPermiso:'Your user cannot see the comparison',
+sesion:'Count',repite:'Already scanned a moment ago',otraCam:'Switch camera',linterna:'Flashlight',lectorA:'Use scanner A',lectorB:'Try scanner B',error:'Something failed',reintentar:'Retry',sinPermiso:'Your user cannot see the comparison',
 avance:'Progress',exactitud:'Accuracy',recarga:'Refresh',hecho:'Made by Vibras Positivas HM · Caucasia'}};
 let LANG = localStorage.getItem('inv_lang') || 'es';
 const t = k => (TX[LANG] && TX[LANG][k]) || TX.es[k] || k;
@@ -219,6 +219,7 @@ function vContar(){
   <div class="card">
     <div class="camara" id="cam"><video id="vid" playsinline muted></video><div class="mira"></div><div class="linea"></div><div class="estado" id="camE">${t('apunta')}</div></div>
     <div class="acciones"><button class="btn" id="cOn">${CORRE?t('apagar'):t('encender')}</button></div>
+    <div class="acciones" id="camBtns"></div>
     <label class="lb">${t('porLectura')}</label>
     <div class="chips" id="cPor">${[1,6,12,24].map(v=>`<button class="chip ${MODO==='sumar'&&POR===v?'on':''}" data-p="${v}">${v}</button>`).join('')}
       <button class="chip ${MODO==='sumar'&&![1,6,12,24].includes(POR)?'on':''}" data-p="x">${![1,6,12,24].includes(POR)?POR:t('otra')}</button>
@@ -272,7 +273,8 @@ function aplicarLinea(l){ const i=SES.lineas.findIndex(x=>x.referencia===l.refer
 let ultimoCod = { c:'', ts:0 };
 async function leido(cod, manual){
   cod = String(cod).trim(); if(!cod || PAUSA) return;
-  if(!manual && cod===ultimoCod.c && Date.now()-ultimoCod.ts < 1800) return;
+  // Mientras el mismo código siga frente a la cámara no se vuelve a sumar: hay que retirarlo 2,5 s
+  if(!manual && cod===ultimoCod.c && Date.now()-ultimoCod.ts < 2500){ ultimoCod.ts=Date.now(); return; }
   ultimoCod = { c:cod, ts:Date.now() };
   PAUSA = true; estadoCam('…');
   try{
@@ -283,7 +285,7 @@ async function leido(cod, manual){
   }catch(e){
     if(e.status===404){ pito(false); ULT={mal:true,cod}; pintarUlt(); toast(`${cod} ${t('noExiste')}`); }
     else if(e.message!=='sesion'){ pito(false); toast(t('sinServidor')); }
-  }finally{ if(!$('vm')) PAUSA=false; ultimoCod.ts=Date.now(); estadoCam(t('apunta')); }
+  }finally{ if(!$('vm')) PAUSA=false; ultimoCod.ts=Date.now(); estadoCam(t('apunta')+(MOTOR==='zxing'?' · B':MOTOR==='nativo'?' · A':'')); }
 }
 async function enviar(ref, cant, modo, deshacer){
   try{
@@ -344,33 +346,74 @@ function cerrarConteo(){
     }catch(e){ toast(e.message==='fila'?t('filaNum'):t('error')+': '+(e.det||e.message)); } };
 }
 
-/* ============ Cámara: lector nativo (Android) o ZXing (iPhone) ============ */
-let CORRE=false, flujo=null, zx=null;
+/* ============ Cámara: lector nativo (Android) o ZXing (iPhone y celulares sin lector nativo) ============ */
+let CORRE=false, flujo=null, zx=null, MOTOR='', CAMS=[], LUZ=false;
+let CAM_ID = localStorage.getItem('inv_cam') || '';
+let FORZAR_ZX = localStorage.getItem('inv_zx') === '1';
 function estadoCam(m){ const e=$('camE'); if(e) e.textContent=m; }
 function cargarZXing(){ return new Promise((ok,mal)=>{ if(window.ZXing) return ok(); const s=document.createElement('script'); s.src='vendor/zxing.min.js'; s.onload=ok; s.onerror=mal; document.head.appendChild(s); }); }
-function pararCamara(){ CORRE=false; if(zx){ try{zx.reset();}catch(e){} zx=null; } if(flujo){ flujo.getTracks().forEach(x=>x.stop()); flujo=null; } }
+function pararCamara(){ CORRE=false; LUZ=false; if(zx){ try{zx.reset();}catch(e){} zx=null; } if(flujo){ flujo.getTracks().forEach(x=>x.stop()); flujo=null; } }
+async function abrirFlujo(){
+  const base = { width:{ideal:1920}, height:{ideal:1080} };
+  const video = CAM_ID ? { ...base, deviceId:{exact:CAM_ID} } : { ...base, facingMode:{ideal:'environment'} };
+  try{ return await navigator.mediaDevices.getUserMedia({video, audio:false}); }
+  catch(e){ CAM_ID=''; localStorage.removeItem('inv_cam'); return await navigator.mediaDevices.getUserMedia({video:{facingMode:'environment'}, audio:false}); }
+}
+async function ajustarPista(){
+  const tr = flujo && flujo.getVideoTracks()[0]; if(!tr) return {};
+  const cap = tr.getCapabilities ? tr.getCapabilities() : {};
+  try{ if(cap.focusMode && cap.focusMode.includes('continuous')) await tr.applyConstraints({advanced:[{focusMode:'continuous'}]}); }catch(e){}
+  try{ CAMS = (await navigator.mediaDevices.enumerateDevices()).filter(d=>d.kind==='videoinput'); }catch(e){ CAMS=[]; }
+  return cap;
+}
+async function nativoSirve(){
+  if(FORZAR_ZX || !('BarcodeDetector' in window)) return false;
+  try{ const f = await BarcodeDetector.getSupportedFormats(); return f.includes('ean_13') || f.includes('code_128'); }catch(e){ return false; }
+}
 async function encenderCamara(){
-  CORRE=true; vContar(); const vid=$('vid');
+  CORRE=true; vContar();
   const fallo=()=>{ pararCamara(); vContar(); toast(t('noCamara'),4000); };
   if(!navigator.mediaDevices || !window.isSecureContext){ fallo(); return; }
-  if('BarcodeDetector' in window){
-    try{
-      const det = new BarcodeDetector({formats:['ean_13','ean_8','upc_a','upc_e','code_128','code_39','code_93','itf','codabar','qr_code']});
-      flujo = await navigator.mediaDevices.getUserMedia({video:{facingMode:'environment',width:{ideal:1280},height:{ideal:720}}});
-      if(!CORRE){ pararCamara(); return; }
-      const v=$('vid'); v.srcObject=flujo; await v.play();
-      const ciclo=async()=>{ if(!CORRE) return; const v2=$('vid');
-        if(!PAUSA && v2 && v2.readyState>=2){ try{ const r=await det.detect(v2); if(r.length) leido(r[0].rawValue); }catch(e){} }
-        setTimeout(ciclo,120); };
-      ciclo(); return;
-    }catch(e){ if(flujo){ flujo.getTracks().forEach(x=>x.stop()); flujo=null; } }
+  try{ flujo = await abrirFlujo(); }catch(e){ fallo(); return; }
+  if(!CORRE){ pararCamara(); return; }
+  const cap = await ajustarPista();
+  const v=$('vid'); v.srcObject=flujo; try{ await v.play(); }catch(e){}
+  pintarBotonesCam(cap);
+  if(await nativoSirve()){
+    MOTOR='nativo';
+    const det = new BarcodeDetector({formats:['ean_13','ean_8','upc_a','upc_e','code_128','code_39','code_93','itf','codabar','qr_code']});
+    let errores=0;
+    const ciclo=async()=>{ if(!CORRE || MOTOR!=='nativo') return; const v2=$('vid');
+      if(!PAUSA && v2 && v2.readyState>=2){
+        try{ const r=await det.detect(v2); errores=0; if(r.length) leido(r[0].rawValue); }
+        catch(e){ if(++errores>=5){ MOTOR=''; await usarZXing(); return; } } }
+      setTimeout(ciclo,120); };
+    estadoCam(t('apunta')+' · A'); ciclo(); return;
   }
+  await usarZXing();
+}
+async function usarZXing(){
   try{
     estadoCam(t('cargandoLector')); await cargarZXing(); if(!CORRE) return;
-    zx = new ZXing.BrowserMultiFormatReader();
-    await zx.decodeFromConstraints({video:{facingMode:'environment'}}, vid, res=>{ if(res && CORRE) leido(res.getText()); });
-    estadoCam(t('apunta'));
-  }catch(e){ fallo(); }
+    const H = new Map(); const F = ZXing.BarcodeFormat;
+    H.set(ZXing.DecodeHintType.POSSIBLE_FORMATS, [F.EAN_13, F.EAN_8, F.UPC_A, F.UPC_E, F.CODE_128, F.CODE_39, F.ITF, F.CODABAR, F.QR_CODE]);
+    zx = new ZXing.BrowserMultiFormatReader(H, 150); MOTOR='zxing';
+    await zx.decodeFromStream(flujo, $('vid'), res=>{ if(res && CORRE && !PAUSA) leido(res.getText()); });
+    estadoCam(t('apunta')+' · B');
+  }catch(e){ pararCamara(); vContar(); toast(t('noCamara'),4000); }
+}
+function pintarBotonesCam(cap){
+  const c=$('camBtns'); if(!c) return;
+  const luz = cap && cap.torch;
+  c.innerHTML = `${CAMS.length>1?`<button class="btn sec" id="kCam">${t('otraCam')} (${CAMS.length})</button>`:''}
+    ${luz?`<button class="btn sec" id="kLuz">${t('linterna')}</button>`:''}
+    ${'BarcodeDetector' in window?`<button class="btn sec" id="kLec">${FORZAR_ZX?t('lectorA'):t('lectorB')}</button>`:''}`;
+  if($('kCam')) $('kCam').onclick = async () => {
+    const tr=flujo&&flujo.getVideoTracks()[0]; const act=(tr&&tr.getSettings().deviceId)||CAM_ID;
+    const i=CAMS.findIndex(d=>d.deviceId===act); CAM_ID=CAMS[(i+1)%CAMS.length].deviceId; localStorage.setItem('inv_cam',CAM_ID);
+    pararCamara(); await encenderCamara(); };
+  if($('kLuz')) $('kLuz').onclick = async () => { const tr=flujo&&flujo.getVideoTracks()[0]; LUZ=!LUZ; try{ await tr.applyConstraints({advanced:[{torch:LUZ}]}); }catch(e){} };
+  if($('kLec')) $('kLec').onclick = async () => { FORZAR_ZX=!FORZAR_ZX; localStorage.setItem('inv_zx',FORZAR_ZX?'1':'0'); pararCamara(); await encenderCamara(); };
 }
 document.addEventListener('visibilitychange',()=>{ if(document.hidden && CORRE){ pararCamara(); if(VISTA===vContar) vContar(); } });
 
