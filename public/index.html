@@ -95,7 +95,7 @@ eligeBodega:'Elija la bodega',camara:'Cámara',encender:'Encender cámara',apaga
 porLectura:'Cada lectura suma',preguntar:'Preguntar cantidad',otra:'Otra',codigo:'Código o referencia',agregar:'Agregar',buscarNombre:'Buscar por nombre',
 ultima:'Última lectura',saldo:'Sistema',contado:'Contado',dif:'Diferencia',deshacer:'Deshacer',fijar:'Cambiar cantidad',borrar:'Quitar',
 refs:'Referencias',unid:'Unidades',conDif:'Con diferencia',contados:'Lo contado',filtrar:'Filtrar lo contado',cerrar:'Cerrar y generar informe',
-noExiste:'no está en esta bodega',cuantas:'¿Cuántas unidades?',cancelar:'Cancelar',guardar:'Guardar',quitarQ:'¿Quitar esta referencia del conteo?',
+noExiste:'no está en esta bodega',sinSaldoB:'no tiene saldo en esta bodega: se cuenta como sobrante',cuantas:'¿Cuántas unidades?',cancelar:'Cancelar',guardar:'Guardar',quitarQ:'¿Quitar esta referencia del conteo?',
 fila:'Fila / ubicación',filaNum:'Debe ser un número',cerrarQ:'Se guarda el informe en WAPINFORME / WAPDETINF y el conteo queda cerrado.',confirmar:'Confirmar',
 vacia:'No hay nada contado todavía',informeOk:'Informe generado',lineas:'líneas',volver:'Volver',nuevoConteo:'Nuevo conteo',
 todos:'Todos',faltantes:'Faltantes',sobrantes:'Sobrantes',sinContar:'Sin contar',valFalt:'Faltante $',valSobr:'Sobrante $',neto:'Neto $',
@@ -109,7 +109,7 @@ eligeBodega:'Choose the warehouse',camara:'Camera',encender:'Turn camera on',apa
 porLectura:'Each scan adds',preguntar:'Ask quantity',otra:'Other',codigo:'Code or reference',agregar:'Add',buscarNombre:'Search by name',
 ultima:'Last scan',saldo:'System',contado:'Counted',dif:'Difference',deshacer:'Undo',fijar:'Change quantity',borrar:'Remove',
 refs:'Items',unid:'Units',conDif:'With difference',contados:'Counted so far',filtrar:'Filter counted items',cerrar:'Close and create report',
-noExiste:'is not in this warehouse',cuantas:'How many units?',cancelar:'Cancel',guardar:'Save',quitarQ:'Remove this item from the count?',
+noExiste:'is not in this warehouse',sinSaldoB:'has no stock in this warehouse: counted as over',cuantas:'How many units?',cancelar:'Cancel',guardar:'Save',quitarQ:'Remove this item from the count?',
 fila:'Row / location',filaNum:'Must be a number',cerrarQ:'The report is saved to WAPINFORME / WAPDETINF and this count is closed.',confirmar:'Confirm',
 vacia:'Nothing counted yet',informeOk:'Report created',lineas:'lines',volver:'Back',nuevoConteo:'New count',
 todos:'All',faltantes:'Short',sobrantes:'Over',sinContar:'Not counted',valFalt:'Short $',valSobr:'Over $',neto:'Net $',
@@ -277,6 +277,7 @@ async function leido(cod, manual){
   PAUSA = true; estadoCam('…');
   try{
     const p = await api(`/producto?cod=${encodeURIComponent(cod)}&bodega=${encodeURIComponent(SES.bodega)}`);
+    if(p.nuevoEnBodega) toast(`${p.descrip} ${t('sinSaldoB')}`, 3500);
     if(MODO==='preguntar'){ PAUSA=false; pedirCantidad(p,'sumar'); return; }
     await enviar(p.referencia, POR, 'sumar');
   }catch(e){

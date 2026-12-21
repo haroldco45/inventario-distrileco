@@ -23,16 +23,25 @@ module.exports = {
     WHERE bodega IS NOT NULL
     ORDER BY 1`,
 
-  // Producto por código leído: se busca por referencia y por referencia_proveedor
-  // (si el código de barras está en otra tabla, se agrega aquí con un JOIN/OR).
+  // Producto por código leído: el código de barras se traduce a la referencia con la vista
+  // barrasinventario (CODIGOBARRAS -> referencia). También sirve escribir la referencia (ej. 0008).
   producto: `
+    SELECT TOP 1 RTRIM(g.referencia) AS referencia, RTRIM(g.nombre_producto) AS descrip,
+           RTRIM(g.unidad_de_medida) AS medida, ISNULL(g.saldo_final_gyg,0) AS saldo,
+           RTRIM(g.referencia_proveedor) AS ref_prov, g.ACTIVO AS activo
+    FROM general_comparativo_gyg_wap22 g
+    WHERE RTRIM(CAST(g.bodega AS varchar(20))) = @bodega
+      AND (RTRIM(g.referencia) = @cod
+           OR RTRIM(g.referencia) IN (SELECT RTRIM(b.referencia) FROM barrasinventario b WHERE RTRIM(b.CODIGOBARRAS) = @cod))
+    ORDER BY g.FECHA DESC`,
+
+  // Si el producto existe pero no aparece en esa bodega: se cuenta con saldo 0 (sale como sobrante)
+  productoSinSaldo: `
     SELECT TOP 1 RTRIM(referencia) AS referencia, RTRIM(nombre_producto) AS descrip,
-           RTRIM(unidad_de_medida) AS medida, ISNULL(saldo_final_gyg,0) AS saldo,
+           RTRIM(unidad_de_medida) AS medida, 0 AS saldo,
            RTRIM(referencia_proveedor) AS ref_prov, ACTIVO AS activo
-    FROM general_comparativo_gyg_wap22
-    WHERE RTRIM(CAST(bodega AS varchar(20))) = @bodega
-      AND (RTRIM(referencia) = @cod OR RTRIM(referencia_proveedor) = @cod)
-    ORDER BY FECHA DESC`,
+    FROM barrasinventario
+    WHERE RTRIM(CODIGOBARRAS) = @cod OR RTRIM(referencia) = @cod`,
 
   // Búsqueda por nombre o parte del código
   buscar: `
@@ -41,7 +50,8 @@ module.exports = {
            RTRIM(referencia_proveedor) AS ref_prov
     FROM general_comparativo_gyg_wap22
     WHERE RTRIM(CAST(bodega AS varchar(20))) = @bodega
-      AND (nombre_producto LIKE @q OR referencia LIKE @q OR referencia_proveedor LIKE @q)
+      AND (nombre_producto LIKE @q OR referencia LIKE @q OR referencia_proveedor LIKE @q
+           OR referencia IN (SELECT b.referencia FROM barrasinventario b WHERE b.CODIGOBARRAS LIKE @q))
     ORDER BY nombre_producto`,
 
   // Comparativo sistema vs conteo de una bodega

@@ -169,11 +169,12 @@ app.get('/api/config', autenticado, h(async (req, res) => {
 
 // ---------- Productos ----------
 async function buscarProducto(cod, bodega) {
-  const r = await (await db()).request()
-    .input('cod', sql.VarChar(60), String(cod).trim())
-    .input('bodega', sql.VarChar(20), String(bodega).trim())
-    .query(Q.producto);
-  return r.recordset[0] || null;
+  const p = await db();
+  const c = String(cod).trim(), b = String(bodega).trim();
+  const r = await p.request().input('cod', sql.VarChar(60), c).input('bodega', sql.VarChar(20), b).query(Q.producto);
+  if (r.recordset[0]) return r.recordset[0];
+  const r2 = await p.request().input('cod', sql.VarChar(60), c).query(Q.productoSinSaldo);
+  return r2.recordset[0] ? { ...r2.recordset[0], nuevoEnBodega: true } : null;
 }
 app.get('/api/producto', autenticado, h(async (req, res) => {
   const p = await buscarProducto(req.query.cod || '', req.query.bodega || '');
