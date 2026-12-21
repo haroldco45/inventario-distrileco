@@ -1,0 +1,18 @@
+{
+  "name": "inventario-distrileco",
+  "version": "1.0.0",
+  "description": "Toma de inventario con el celular y la cámara sobre factu50 (SQL Server) — Distrileco Caucasia",
+  "main": "server.js",
+  "scripts": { "start": "node server.js" },
+  "author": "Vibras Positivas HM",
+  "license": "UNLICENSED",
+  "private": true,
+  "engines": { "node": ">=18" },
+  "dependencies": {
+    "@zxing/library": "0.21.3",
+    "dotenv": "^16.4.5",
+    "express": "^4.21.2",
+    "mssql": "^11.0.1",
+    "selfsigned": "^2.4.1"
+  }
+}

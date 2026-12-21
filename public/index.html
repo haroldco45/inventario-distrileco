@@ -1,0 +1,448 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Inventario Distrileco</title>
+<meta name="theme-color" content="#0b3a5b">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<style>
+:root{--azul:#0b3a5b;--azul2:#135e8f;--verde:#14915a;--rojo:#c7362b;--ambar:#d98a00;--fondo:#eef3f7;--borde:#d6e1ea;--txt:#10222f;--gris:#5d7182}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--fondo);color:var(--txt);font-size:16px}
+button,input,select{font:inherit}
+.oculto{display:none!important}
+header{position:sticky;top:0;z-index:20;background:linear-gradient(120deg,var(--azul),var(--azul2));color:#fff;padding:10px 14px calc(10px);display:flex;align-items:center;gap:10px;box-shadow:0 2px 10px #0003}
+header .marca{font-weight:800;letter-spacing:.3px;flex:1;line-height:1.15}
+header .marca small{display:block;font-weight:500;opacity:.85;font-size:12px}
+header button{background:#ffffff22;color:#fff;border:1px solid #ffffff44;border-radius:10px;padding:6px 10px;font-size:13px;font-weight:700}
+main{max-width:760px;margin:0 auto;padding:12px}
+.card{background:#fff;border:1px solid var(--borde);border-radius:16px;padding:14px;margin-bottom:12px;box-shadow:0 1px 3px #0b3a5b0d}
+.hero{position:relative;border-radius:18px;overflow:hidden;min-height:210px;background:#0b3a5b url(img/bodega.jpg) center/cover;margin-bottom:12px;animation:zoom 14s ease-in-out infinite alternate}
+@keyframes zoom{from{background-size:110%}to{background-size:125%}}
+.hero .velo{position:absolute;inset:0;background:linear-gradient(180deg,#0b3a5b20,#0b3a5bee);display:flex;flex-direction:column;justify-content:flex-end;padding:18px;color:#fff}
+.hero h1{margin:0;font-size:26px;line-height:1.1}
+.hero p{margin:6px 0 0;opacity:.9}
+.lb{display:block;font-size:13px;font-weight:700;color:var(--gris);margin:10px 0 4px}
+.input{width:100%;padding:12px;border:1.5px solid var(--borde);border-radius:12px;background:#fff;font-size:17px}
+.input:focus{outline:none;border-color:var(--azul2)}
+.btn{border:0;border-radius:12px;padding:12px 16px;font-weight:800;background:var(--azul2);color:#fff;cursor:pointer;transition:transform .08s}
+.btn:active{transform:scale(.97)}
+.btn.sec{background:#e4edf4;color:var(--azul)}
+.btn.verde{background:var(--verde)}.btn.rojo{background:var(--rojo)}.btn.ambar{background:var(--ambar)}
+.btn.full{width:100%}
+.acciones{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+.acciones .btn{flex:1;min-width:130px}
+.fila{display:flex;gap:10px}.fila>*{flex:1}
+.nota{color:var(--gris);font-size:13px}
+.chips{display:flex;gap:6px;flex-wrap:wrap}
+.chip{border:1.5px solid var(--borde);background:#fff;border-radius:999px;padding:7px 12px;font-weight:700;font-size:14px;color:var(--azul)}
+.chip.on{background:var(--azul);border-color:var(--azul);color:#fff}
+.kpis{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.kpi{background:var(--fondo);border-radius:12px;padding:10px;text-align:center}
+.kpi b{display:block;font-size:22px}.kpi span{font-size:12px;color:var(--gris);font-weight:700}
+.kpi.rojo b{color:var(--rojo)}.kpi.verde b{color:var(--verde)}
+.camara{position:relative;border-radius:16px;overflow:hidden;background:#000;aspect-ratio:4/3;max-height:46vh;width:100%}
+.camara video{width:100%;height:100%;object-fit:cover;display:block}
+.camara .mira{position:absolute;left:10%;right:10%;top:38%;height:24%;border:3px solid #ffffffcc;border-radius:12px;box-shadow:0 0 0 999px #0005}
+.camara .linea{position:absolute;left:12%;right:12%;top:50%;height:2px;background:#ff3b30;animation:barre 1.6s ease-in-out infinite alternate}
+@keyframes barre{from{transform:translateY(-28px)}to{transform:translateY(28px)}}
+.camara .estado{position:absolute;left:10px;bottom:10px;right:10px;color:#fff;font-weight:700;font-size:14px;text-shadow:0 1px 3px #000}
+.ultima{border-left:6px solid var(--verde);animation:entra .35s ease}
+.ultima.mal{border-left-color:var(--rojo)}
+@keyframes entra{from{transform:translateY(-6px);opacity:.3}to{transform:none;opacity:1}}
+.ultima .t{font-weight:800;font-size:18px}
+.item{display:flex;align-items:center;gap:10px;padding:10px 4px;border-bottom:1px solid #edf2f6;cursor:pointer}
+.item:last-child{border-bottom:0}
+.item .crece{flex:1;min-width:0}
+.item .t{font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.item .s{font-size:13px;color:var(--gris)}
+.item .v{text-align:right;font-weight:800;font-size:18px;white-space:nowrap}
+.pill{display:inline-block;border-radius:999px;padding:2px 9px;font-size:13px;font-weight:800}
+.pill.ok{background:#dff5ea;color:var(--verde)}.pill.falta{background:#fde3e0;color:var(--rojo)}.pill.sobra{background:#fff0d4;color:#9a6200}
+.vacio{text-align:center;color:var(--gris);padding:20px}
+.velo-modal{position:fixed;inset:0;background:#0b1b28aa;z-index:50;display:flex;align-items:flex-end;justify-content:center}
+.modal{background:#fff;width:100%;max-width:560px;border-radius:20px 20px 0 0;padding:18px 16px calc(18px + env(safe-area-inset-bottom));animation:sube .2s ease;max-height:92vh;overflow:auto}
+@keyframes sube{from{transform:translateY(40px)}to{transform:none}}
+.modal h3{margin:0 0 4px}
+.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:#10222f;color:#fff;padding:12px 18px;border-radius:12px;z-index:60;font-weight:700;max-width:92vw;animation:entra .25s}
+.tabla{width:100%;border-collapse:collapse;font-size:14px}
+.tabla th,.tabla td{padding:7px 6px;border-bottom:1px solid #edf2f6;text-align:left}
+.tabla td.n,.tabla th.n{text-align:right}
+.pie{text-align:center;color:var(--gris);font-size:12px;padding:16px 0 30px}
+.reloj{font-variant-numeric:tabular-nums}
+</style>
+</head>
+<body>
+<header id="cab" class="oculto">
+  <div class="marca"><span id="cabT">Inventario Distrileco</span><small id="cabS"></small></div>
+  <button id="bIdioma">EN</button>
+  <button id="bSalir"></button>
+</header>
+<main id="main"></main>
+<div id="capa"></div>
+
+<script>
+'use strict';
+/* ============ Textos ES / EN ============ */
+const TX = {
+es:{titulo:'Inventario Distrileco',sub:'Toma de inventario con el celular',heroP:'Escanee los códigos de barras con la cámara y el conteo queda de una vez en factu50.',
+usuario:'Usuario',clave:'Clave',entrar:'Entrar',salir:'Salir',malLogin:'Usuario o clave incorrectos',bloqueado:'Demasiados intentos. Espere 10 minutos.',sinServidor:'No hay conexión con el servidor de Distrileco',
+hola:'Hola',bodega:'Bodega',mes:'Mes (AAAAMM)',empezar:'Empezar o continuar conteo',informes:'Informes',comparativo:'Comparativo',horaCol:'Hora Colombia',
+eligeBodega:'Elija la bodega',camara:'Cámara',encender:'Encender cámara',apagar:'Apagar cámara',apunta:'Apunte al código de barras',cargandoLector:'Cargando el lector…',noCamara:'No se pudo abrir la cámara. Revise el permiso o escriba el código.',
+porLectura:'Cada lectura suma',preguntar:'Preguntar cantidad',otra:'Otra',codigo:'Código o referencia',agregar:'Agregar',buscarNombre:'Buscar por nombre',
+ultima:'Última lectura',saldo:'Sistema',contado:'Contado',dif:'Diferencia',deshacer:'Deshacer',fijar:'Cambiar cantidad',borrar:'Quitar',
+refs:'Referencias',unid:'Unidades',conDif:'Con diferencia',contados:'Lo contado',filtrar:'Filtrar lo contado',cerrar:'Cerrar y generar informe',
+noExiste:'no está en esta bodega',cuantas:'¿Cuántas unidades?',cancelar:'Cancelar',guardar:'Guardar',quitarQ:'¿Quitar esta referencia del conteo?',
+fila:'Fila / ubicación',filaNum:'Debe ser un número',cerrarQ:'Se guarda el informe en WAPINFORME / WAPDETINF y el conteo queda cerrado.',confirmar:'Confirmar',
+vacia:'No hay nada contado todavía',informeOk:'Informe generado',lineas:'líneas',volver:'Volver',nuevoConteo:'Nuevo conteo',
+todos:'Todos',faltantes:'Faltantes',sobrantes:'Sobrantes',sinContar:'Sin contar',valFalt:'Faltante $',valSobr:'Sobrante $',neto:'Neto $',
+exportar:'Descargar CSV (Excel)',cargando:'Cargando…',ninguno:'Nada por aquí',usuarioCol:'Usuario',fecha:'Fecha',ref:'Ref.',desc:'Descripción',
+sesion:'Conteo',repite:'Ya leído hace un momento',error:'Algo falló',reintentar:'Reintentar',sinPermiso:'Su usuario no tiene permiso para ver el comparativo',
+avance:'Avance',exactitud:'Exactitud',recarga:'Actualizar',hecho:'Hecho por Vibras Positivas HM · Caucasia'},
+en:{titulo:'Distrileco Inventory',sub:'Stock count from your phone',heroP:'Scan barcodes with the camera and the count goes straight into factu50.',
+usuario:'User',clave:'Password',entrar:'Sign in',salir:'Sign out',malLogin:'Wrong user or password',bloqueado:'Too many attempts. Wait 10 minutes.',sinServidor:'Cannot reach the Distrileco server',
+hola:'Hi',bodega:'Warehouse',mes:'Month (YYYYMM)',empezar:'Start or continue count',informes:'Reports',comparativo:'Comparison',horaCol:'Colombia time',
+eligeBodega:'Choose the warehouse',camara:'Camera',encender:'Turn camera on',apagar:'Turn camera off',apunta:'Point at the barcode',cargandoLector:'Loading scanner…',noCamara:'Could not open the camera. Check the permission or type the code.',
+porLectura:'Each scan adds',preguntar:'Ask quantity',otra:'Other',codigo:'Code or reference',agregar:'Add',buscarNombre:'Search by name',
+ultima:'Last scan',saldo:'System',contado:'Counted',dif:'Difference',deshacer:'Undo',fijar:'Change quantity',borrar:'Remove',
+refs:'Items',unid:'Units',conDif:'With difference',contados:'Counted so far',filtrar:'Filter counted items',cerrar:'Close and create report',
+noExiste:'is not in this warehouse',cuantas:'How many units?',cancelar:'Cancel',guardar:'Save',quitarQ:'Remove this item from the count?',
+fila:'Row / location',filaNum:'Must be a number',cerrarQ:'The report is saved to WAPINFORME / WAPDETINF and this count is closed.',confirmar:'Confirm',
+vacia:'Nothing counted yet',informeOk:'Report created',lineas:'lines',volver:'Back',nuevoConteo:'New count',
+todos:'All',faltantes:'Short',sobrantes:'Over',sinContar:'Not counted',valFalt:'Short $',valSobr:'Over $',neto:'Net $',
+exportar:'Download CSV (Excel)',cargando:'Loading…',ninguno:'Nothing here',usuarioCol:'User',fecha:'Date',ref:'Ref.',desc:'Description',
+sesion:'Count',repite:'Already scanned a moment ago',error:'Something failed',reintentar:'Retry',sinPermiso:'Your user cannot see the comparison',
+avance:'Progress',exactitud:'Accuracy',recarga:'Refresh',hecho:'Made by Vibras Positivas HM · Caucasia'}};
+let LANG = localStorage.getItem('inv_lang') || 'es';
+const t = k => (TX[LANG] && TX[LANG][k]) || TX.es[k] || k;
+
+/* ============ Utilidades ============ */
+const $ = id => document.getElementById(id);
+const main = $('main');
+const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const n0 = v => (Number(v)||0).toLocaleString(LANG==='es'?'es-CO':'en-US',{maximumFractionDigits:2});
+const pesos = v => '$' + Math.round(Number(v)||0).toLocaleString('es-CO');
+const num = s => { const v = Number(String(s||'').replace(',','.')); return isFinite(v) ? v : 0; };
+function horaCol(){ return new Intl.DateTimeFormat(LANG==='es'?'es-CO':'en-US',{timeZone:'America/Bogota',dateStyle:'medium',timeStyle:'short'}).format(new Date()); }
+function fechaCol(f){ return f ? String(f).slice(0,16) : ''; }
+function toast(m, ms=2600){ const d=document.createElement('div'); d.className='toast'; d.textContent=m; document.body.appendChild(d); setTimeout(()=>d.remove(), ms); }
+let ctxAudio;
+function pito(bien){ try{ ctxAudio = ctxAudio || new (window.AudioContext||window.webkitAudioContext)(); const o=ctxAudio.createOscillator(), g=ctxAudio.createGain();
+  o.frequency.value = bien?1250:260; o.type = bien?'sine':'square'; g.gain.value=.12; o.connect(g); g.connect(ctxAudio.destination); o.start(); o.stop(ctxAudio.currentTime+(bien?.09:.35)); }catch(e){}
+  if(navigator.vibrate) navigator.vibrate(bien?40:[90,60,90]); }
+function modal(html){ $('capa').innerHTML = `<div class="velo-modal" id="vm"><div class="modal">${html}</div></div>`;
+  $('vm').onclick = e => { if(e.target.id==='vm') cerrarModal(); }; }
+function cerrarModal(){ $('capa').innerHTML=''; PAUSA=false; }
+function csv(nombre, filas){ const txt = '\ufeff' + filas.map(f=>f.map(v=>{ v=v==null?'':String(v); return /[";\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v; }).join(';')).join('\r\n');
+  const a=document.createElement('a'); a.href=URL.createObjectURL(new Blob([txt],{type:'text/csv;charset=utf-8'})); a.download=nombre; a.click(); setTimeout(()=>URL.revokeObjectURL(a.href),4000); }
+
+/* ============ API ============ */
+let TOKEN = localStorage.getItem('inv_token') || '';
+let YO = JSON.parse(localStorage.getItem('inv_yo') || 'null');
+async function api(ruta, op={}){
+  const r = await fetch('/api'+ruta, { method: op.method||'GET', headers: { 'Content-Type':'application/json', ...(TOKEN?{Authorization:'Bearer '+TOKEN}:{}) },
+    body: op.body ? JSON.stringify(op.body) : undefined });
+  let d = null; try{ d = await r.json(); }catch(e){}
+  if(r.status===401 && ruta!=='/login'){ salir(true); throw new Error('sesion'); }
+  if(!r.ok){ const e = new Error((d&&d.error)||'error'); e.status=r.status; e.det=d&&d.detalle; throw e; }
+  return d;
+}
+function salir(silencio){ if(TOKEN && !silencio) api('/logout',{method:'POST'}).catch(()=>{}); TOKEN=''; YO=null; localStorage.removeItem('inv_token'); localStorage.removeItem('inv_yo'); pararCamara(); vLogin(); }
+
+/* ============ Estado ============ */
+let CONF = null;
+let SES = null;           // { id, bodega, mes, lineas:[] }
+let ORDEN = [];           // referencias en el orden en que se leyeron
+let ULT = null;           // última lectura { ...linea, sumado }
+let MODO = localStorage.getItem('inv_modo') || 'sumar';
+let POR = Number(localStorage.getItem('inv_por') || 1);
+let FILTRO_L = '', PAUSA = false;
+
+function cabecera(sub){ $('cab').classList.remove('oculto'); $('cabT').textContent = t('titulo'); $('cabS').textContent = sub || (YO ? YO.nombre : ''); $('bSalir').textContent = t('salir'); $('bIdioma').textContent = LANG==='es'?'EN':'ES'; }
+$('bIdioma').onclick = () => { LANG = LANG==='es'?'en':'es'; localStorage.setItem('inv_lang',LANG); document.documentElement.lang=LANG; VISTA(); };
+$('bSalir').onclick = () => salir();
+let VISTA = vLogin;
+const pie = () => `<div class="pie">${t('hecho')} · <span class="reloj" id="reloj">${horaCol()}</span></div>`;
+setInterval(()=>{ const r=$('reloj'); if(r) r.textContent=horaCol(); }, 20000);
+
+/* ============ Ingreso ============ */
+function vLogin(){
+  VISTA = vLogin; $('cab').classList.add('oculto');
+  main.innerHTML = `<div class="hero"><div class="velo"><h1>${t('titulo')}</h1><p>${t('heroP')}</p></div></div>
+  <div class="card"><form id="fL">
+    <label class="lb">${t('usuario')}</label><input class="input" id="lU" autocomplete="username" autocapitalize="none" required>
+    <label class="lb">${t('clave')}</label><input class="input" id="lC" type="password" autocomplete="current-password" required>
+    <div class="acciones"><button class="btn full">${t('entrar')}</button></div>
+    <div class="acciones"><button type="button" class="btn sec" id="lLang">${LANG==='es'?'English':'Español'}</button></div>
+  </form></div>${pie()}`;
+  $('lLang').onclick = () => { LANG = LANG==='es'?'en':'es'; localStorage.setItem('inv_lang',LANG); vLogin(); };
+  $('fL').onsubmit = async e => { e.preventDefault();
+    try{ const r = await api('/login',{method:'POST',body:{usuario:$('lU').value,clave:$('lC').value}});
+      TOKEN=r.token; YO=r.usuario; localStorage.setItem('inv_token',TOKEN); localStorage.setItem('inv_yo',JSON.stringify(YO)); vInicio();
+    }catch(err){ pito(false); toast(err.message==='credenciales'?t('malLogin'):err.message==='bloqueado'?t('bloqueado'):t('sinServidor')); } };
+}
+
+/* ============ Inicio ============ */
+async function vInicio(){
+  VISTA = vInicio; pararCamara(); cabecera();
+  main.innerHTML = `<div class="card"><div class="vacio">${t('cargando')}</div></div>`;
+  try{ CONF = await api('/config'); }catch(e){ if(e.message!=='sesion') main.innerHTML = `<div class="card"><div class="vacio">${t('sinServidor')}</div><div class="acciones"><button class="btn" onclick="vInicio()">${t('reintentar')}</button></div></div>`; return; }
+  const ultB = localStorage.getItem('inv_bodega') || '';
+  main.innerHTML = `<div class="hero" style="min-height:150px"><div class="velo"><h1>${t('hola')}, ${esc(YO.nombre)}</h1><p>${t('horaCol')}: <span class="reloj" id="relojI">${horaCol()}</span></p></div></div>
+  <div class="card">
+    <label class="lb">${t('bodega')}</label>
+    <select class="input" id="iB"><option value="">${t('eligeBodega')}</option>${CONF.bodegas.map(b=>`<option ${b===ultB?'selected':''}>${esc(b)}</option>`).join('')}</select>
+    <label class="lb">${t('mes')}</label><input class="input" id="iM" inputmode="numeric" maxlength="6" value="${esc(CONF.mes)}">
+    <div class="acciones"><button class="btn verde full" id="iEmp">${t('empezar')}</button></div>
+    <div class="acciones"><button class="btn sec" id="iInf">${t('informes')}</button>${CONF.comparativo?`<button class="btn sec" id="iCom">${t('comparativo')}</button>`:''}</div>
+  </div>${pie()}`;
+  $('iEmp').onclick = async () => {
+    const bodega = $('iB').value, mes = $('iM').value.trim();
+    if(!bodega){ toast(t('eligeBodega')); return; }
+    if(!/^\d{6}$/.test(mes)){ toast(t('mes')); return; }
+    localStorage.setItem('inv_bodega', bodega);
+    try{ SES = await api('/sesion',{method:'POST',body:{bodega,mes}}); ORDEN=[]; ULT=null; localStorage.setItem('inv_ses', SES.id); vContar(); }
+    catch(e){ toast(t('error')+': '+(e.det||e.message)); }
+  };
+  $('iInf').onclick = () => vInformes();
+  if($('iCom')) $('iCom').onclick = () => vComparativo();
+}
+
+/* ============ Contar ============ */
+function resumenSes(){ const L = SES.lineas; return { refs:L.length, unid:L.reduce((a,x)=>a+(Number(x.cant)||0),0), dif:L.filter(x=>Number(x.diferencia)!==0).length }; }
+function vContar(){
+  VISTA = vContar; cabecera(`${t('bodega')} ${SES.bodega} · ${SES.mes} · ${t('sesion')} ${SES.id}`);
+  main.innerHTML = `
+  <div class="card">
+    <div class="camara" id="cam"><video id="vid" playsinline muted></video><div class="mira"></div><div class="linea"></div><div class="estado" id="camE">${t('apunta')}</div></div>
+    <div class="acciones"><button class="btn" id="cOn">${CORRE?t('apagar'):t('encender')}</button></div>
+    <label class="lb">${t('porLectura')}</label>
+    <div class="chips" id="cPor">${[1,6,12,24].map(v=>`<button class="chip ${MODO==='sumar'&&POR===v?'on':''}" data-p="${v}">${v}</button>`).join('')}
+      <button class="chip ${MODO==='sumar'&&![1,6,12,24].includes(POR)?'on':''}" data-p="x">${![1,6,12,24].includes(POR)?POR:t('otra')}</button>
+      <button class="chip ${MODO==='preguntar'?'on':''}" data-p="q">${t('preguntar')}</button></div>
+    <form id="fCod" class="fila" style="margin-top:12px"><input class="input" id="cCod" placeholder="${esc(t('codigo'))}" autocomplete="off" enterkeyhint="go"><button class="btn" style="flex:0 0 auto">${t('agregar')}</button></form>
+    <div class="acciones"><button class="btn sec" id="cBus">${t('buscarNombre')}</button></div>
+  </div>
+  <div id="cUlt"></div>
+  <div class="card"><div class="kpis" id="cKpi"></div></div>
+  <div class="card"><div style="font-weight:800;margin-bottom:6px">${t('contados')}</div>
+    <input class="input" id="cFil" placeholder="${esc(t('filtrar'))}" value="${esc(FILTRO_L)}"><div id="cLis"></div></div>
+  <div class="acciones" style="margin-bottom:12px"><button class="btn verde" id="cCer">${t('cerrar')}</button><button class="btn sec" id="cVol">${t('volver')}</button></div>
+  ${pie()}`;
+  $('cam').style.display = CORRE ? '' : 'none';
+  $('cOn').onclick = () => CORRE ? (pararCamara(), vContar()) : encenderCamara();
+  document.querySelectorAll('#cPor [data-p]').forEach(b => b.onclick = () => {
+    const p = b.dataset.p;
+    if(p==='q'){ MODO='preguntar'; }
+    else { let v = p==='x' ? num(prompt(t('porLectura'), POR)) : Number(p); if(!v||v<0) return; MODO='sumar'; POR=v; }
+    localStorage.setItem('inv_modo',MODO); localStorage.setItem('inv_por',POR);
+    document.querySelectorAll('#cPor [data-p]').forEach(x=>{ const d=x.dataset.p; x.classList.toggle('on', d==='q'?MODO==='preguntar':MODO==='sumar'&&(d==='x'?![1,6,12,24].includes(POR):Number(d)===POR)); if(d==='x') x.textContent=![1,6,12,24].includes(POR)?POR:t('otra'); }); });
+  $('fCod').onsubmit = e => { e.preventDefault(); const c=$('cCod').value.trim(); if(c){ $('cCod').value=''; leido(c, true); } };
+  $('cBus').onclick = buscarNombre;
+  $('cFil').oninput = e => { FILTRO_L = e.target.value; pintarLista(); };
+  $('cCer').onclick = cerrarConteo;
+  $('cVol').onclick = () => vInicio();
+  pintarUlt(); pintarKpi(); pintarLista();
+}
+function pintarKpi(){ const k=$('cKpi'); if(!k) return; const r=resumenSes();
+  k.innerHTML = `<div class="kpi"><b>${n0(r.refs)}</b><span>${t('refs')}</span></div><div class="kpi verde"><b>${n0(r.unid)}</b><span>${t('unid')}</span></div><div class="kpi ${r.dif?'rojo':''}"><b>${n0(r.dif)}</b><span>${t('conDif')}</span></div>`; }
+function pillDif(d){ d=Number(d)||0; return `<span class="pill ${d===0?'ok':d<0?'falta':'sobra'}">${d>0?'+':''}${n0(d)}</span>`; }
+function pintarUlt(){ const c=$('cUlt'); if(!c) return; if(!ULT){ c.innerHTML=''; return; }
+  if(ULT.mal){ c.innerHTML = `<div class="card ultima mal"><div class="nota">${t('ultima')}</div><div class="t">${esc(ULT.cod)}</div><div>${t('noExiste')}</div></div>`; return; }
+  c.innerHTML = `<div class="card ultima"><div class="nota">${t('ultima')} · ${esc(ULT.referencia)}${ULT.medida?' · '+esc(ULT.medida):''}</div>
+    <div class="t">${esc(ULT.descrip)}</div>
+    <div class="kpis" style="margin-top:8px"><div class="kpi"><b>${n0(ULT.saldo)}</b><span>${t('saldo')}</span></div><div class="kpi verde"><b>${n0(ULT.cant)}</b><span>${t('contado')}</span></div><div class="kpi"><b>${pillDif(ULT.diferencia)}</b><span>${t('dif')}</span></div></div>
+    <div class="acciones"><button class="btn sec" id="uDes">${t('deshacer')} (−${n0(ULT.sumado)})</button><button class="btn sec" id="uFij">${t('fijar')}</button></div></div>`;
+  $('uDes').onclick = async () => { const s=ULT.sumado; if(!s) return; await enviar(ULT.referencia, -s, 'sumar', true); };
+  $('uFij').onclick = () => pedirCantidad(ULT, 'fijar'); }
+function pintarLista(){ const c=$('cLis'); if(!c) return; const q=FILTRO_L.trim().toLowerCase();
+  let L=[...SES.lineas]; const pos=r=>{ const i=ORDEN.lastIndexOf(r); return i<0?-1:i; };
+  L.sort((a,b)=> pos(b.referencia)-pos(a.referencia) || String(a.descrip).localeCompare(String(b.descrip)));
+  if(q) L=L.filter(x=>String(x.referencia).toLowerCase().includes(q)||String(x.descrip).toLowerCase().includes(q));
+  c.innerHTML = L.length ? L.slice(0,300).map(x=>`<div class="item" data-r="${esc(x.referencia)}"><div class="crece"><div class="t">${esc(x.descrip)}</div><div class="s">${esc(x.referencia)} · ${t('saldo')} ${n0(x.saldo)} ${esc(x.medida||'')}</div></div><div class="v">${n0(x.cant)}<div>${pillDif(x.diferencia)}</div></div></div>`).join('')
+    : `<div class="vacio">${t('vacia')}</div>`;
+  c.querySelectorAll('[data-r]').forEach(el=>el.onclick=()=>{ const x=SES.lineas.find(l=>l.referencia===el.dataset.r); if(x) opcionesLinea(x); }); }
+function aplicarLinea(l){ const i=SES.lineas.findIndex(x=>x.referencia===l.referencia);
+  const fila={referencia:l.referencia,descrip:l.descrip,medida:l.medida,saldo:l.saldo,cant:l.cant,diferencia:l.diferencia};
+  if(i<0) SES.lineas.push(fila); else SES.lineas[i]=fila; ORDEN.push(l.referencia); }
+
+let ultimoCod = { c:'', ts:0 };
+async function leido(cod, manual){
+  cod = String(cod).trim(); if(!cod || PAUSA) return;
+  if(!manual && cod===ultimoCod.c && Date.now()-ultimoCod.ts < 1800) return;
+  ultimoCod = { c:cod, ts:Date.now() };
+  PAUSA = true; estadoCam('…');
+  try{
+    const p = await api(`/producto?cod=${encodeURIComponent(cod)}&bodega=${encodeURIComponent(SES.bodega)}`);
+    if(MODO==='preguntar'){ PAUSA=false; pedirCantidad(p,'sumar'); return; }
+    await enviar(p.referencia, POR, 'sumar');
+  }catch(e){
+    if(e.status===404){ pito(false); ULT={mal:true,cod}; pintarUlt(); toast(`${cod} ${t('noExiste')}`); }
+    else if(e.message!=='sesion'){ pito(false); toast(t('sinServidor')); }
+  }finally{ if(!$('vm')) PAUSA=false; ultimoCod.ts=Date.now(); estadoCam(t('apunta')); }
+}
+async function enviar(ref, cant, modo, deshacer){
+  try{
+    const l = await api('/conteo',{method:'POST',body:{sesion:SES.id,referencia:ref,cant,modo}});
+    aplicarLinea(l); pito(!deshacer);
+    ULT = deshacer ? null : { ...l, sumado: modo==='fijar' ? l.cant-l.antes : l.cant-l.antes };
+    if(deshacer) toast(`${t('deshacer')}: ${l.descrip}`);
+    pintarUlt(); pintarKpi(); pintarLista();
+  }catch(e){ if(e.message!=='sesion'){ pito(false); toast(e.status===404?`${ref} ${t('noExiste')}`:t('sinServidor')); } }
+}
+function pedirCantidad(p, modo){
+  PAUSA = true;
+  const actual = (SES.lineas.find(x=>x.referencia===p.referencia)||{}).cant || 0;
+  modal(`<h3>${esc(p.descrip)}</h3><div class="nota">${esc(p.referencia)} · ${t('saldo')} ${n0(p.saldo)} · ${t('contado')} ${n0(actual)}</div>
+    <label class="lb">${modo==='fijar'?t('fijar'):t('cuantas')}</label><input class="input" id="mQ" inputmode="decimal" value="${modo==='fijar'?actual:1}">
+    <div class="acciones"><button class="btn verde" id="mOk">${t('guardar')}</button><button class="btn sec" id="mNo">${t('cancelar')}</button></div>`);
+  const q=$('mQ'); setTimeout(()=>{q.focus();q.select();},80);
+  const ok = async () => { const v=num(q.value); cerrarModal(); if(modo==='sumar' && !v) return; await enviar(p.referencia, v, modo); };
+  $('mOk').onclick=ok; q.onkeydown=e=>{ if(e.key==='Enter') ok(); }; $('mNo').onclick=cerrarModal;
+}
+function opcionesLinea(x){
+  PAUSA = true;
+  modal(`<h3>${esc(x.descrip)}</h3><div class="nota">${esc(x.referencia)} · ${t('saldo')} ${n0(x.saldo)} · ${t('contado')} ${n0(x.cant)} · ${t('dif')} ${pillDif(x.diferencia)}</div>
+    <div class="acciones"><button class="btn" id="oFij">${t('fijar')}</button><button class="btn rojo" id="oBor">${t('borrar')}</button><button class="btn sec" id="oNo">${t('cancelar')}</button></div>`);
+  $('oFij').onclick=()=>{ cerrarModal(); pedirCantidad(x,'fijar'); };
+  $('oBor').onclick=async()=>{ if(!confirm(t('quitarQ'))) return; cerrarModal();
+    try{ await api('/conteo',{method:'DELETE',body:{sesion:SES.id,referencia:x.referencia}}); SES.lineas=SES.lineas.filter(l=>l.referencia!==x.referencia); if(ULT&&ULT.referencia===x.referencia) ULT=null; pintarUlt(); pintarKpi(); pintarLista(); }
+    catch(e){ toast(t('sinServidor')); } };
+  $('oNo').onclick=cerrarModal;
+}
+function buscarNombre(){
+  PAUSA = true;
+  modal(`<h3>${t('buscarNombre')}</h3><input class="input" id="bQ" autocomplete="off"><div id="bRes" style="margin-top:8px"></div><div class="acciones"><button class="btn sec" id="bNo">${t('cancelar')}</button></div>`);
+  $('bNo').onclick=cerrarModal; let tm;
+  $('bQ').oninput = e => { clearTimeout(tm); const q=e.target.value.trim(); tm=setTimeout(async()=>{
+    if(q.length<2){ $('bRes').innerHTML=''; return; }
+    try{ const r = await api(`/buscar?q=${encodeURIComponent(q)}&bodega=${encodeURIComponent(SES.bodega)}`);
+      $('bRes').innerHTML = r.length ? r.map(p=>`<div class="item" data-r="${esc(p.referencia)}"><div class="crece"><div class="t">${esc(p.descrip)}</div><div class="s">${esc(p.referencia)} · ${t('saldo')} ${n0(p.saldo)} ${esc(p.medida||'')}</div></div></div>`).join('') : `<div class="vacio">${t('ninguno')}</div>`;
+      $('bRes').querySelectorAll('[data-r]').forEach(el=>el.onclick=()=>{ const p=r.find(x=>x.referencia===el.dataset.r); cerrarModal(); pedirCantidad(p,'sumar'); });
+    }catch(err){ $('bRes').innerHTML=`<div class="vacio">${t('sinServidor')}</div>`; } },300); };
+  setTimeout(()=>$('bQ').focus(),80);
+}
+function cerrarConteo(){
+  if(!SES.lineas.length){ toast(t('vacia')); return; }
+  const r=resumenSes(); PAUSA=true;
+  modal(`<h3>${t('cerrar')}</h3><p class="nota">${t('cerrarQ')}</p>
+    <div class="kpis"><div class="kpi"><b>${n0(r.refs)}</b><span>${t('refs')}</span></div><div class="kpi verde"><b>${n0(r.unid)}</b><span>${t('unid')}</span></div><div class="kpi ${r.dif?'rojo':''}"><b>${n0(r.dif)}</b><span>${t('conDif')}</span></div></div>
+    <label class="lb">${t('fila')}</label><input class="input" id="kF" ${CONF&&CONF.filaNumerica?'inputmode="numeric"':''} value="1">
+    <div class="acciones"><button class="btn verde" id="kOk">${t('confirmar')}</button><button class="btn sec" id="kNo">${t('cancelar')}</button></div>`);
+  $('kNo').onclick=cerrarModal;
+  $('kOk').onclick=async()=>{ const fila=$('kF').value.trim();
+    if(CONF&&CONF.filaNumerica&&!/^\d+$/.test(fila)){ toast(t('filaNum')); return; }
+    try{ const res = await api('/cerrar',{method:'POST',body:{sesion:SES.id,fila}}); cerrarModal(); pararCamara(); pito(true);
+      localStorage.removeItem('inv_ses');
+      main.innerHTML = `<div class="hero" style="min-height:170px"><div class="velo"><h1>${t('informeOk')} #${esc(res.informe)}</h1><p>${n0(res.lineas)} ${t('lineas')} · ${esc(SES.bodega)} · ${esc(SES.mes)}</p></div></div>
+        <div class="acciones"><button class="btn verde" id="fNue">${t('nuevoConteo')}</button><button class="btn sec" id="fInf">${t('informes')}</button></div>${pie()}`;
+      SES=null; $('fNue').onclick=()=>vInicio(); $('fInf').onclick=()=>vInformes();
+    }catch(e){ toast(e.message==='fila'?t('filaNum'):t('error')+': '+(e.det||e.message)); } };
+}
+
+/* ============ Cámara: lector nativo (Android) o ZXing (iPhone) ============ */
+let CORRE=false, flujo=null, zx=null;
+function estadoCam(m){ const e=$('camE'); if(e) e.textContent=m; }
+function cargarZXing(){ return new Promise((ok,mal)=>{ if(window.ZXing) return ok(); const s=document.createElement('script'); s.src='vendor/zxing.min.js'; s.onload=ok; s.onerror=mal; document.head.appendChild(s); }); }
+function pararCamara(){ CORRE=false; if(zx){ try{zx.reset();}catch(e){} zx=null; } if(flujo){ flujo.getTracks().forEach(x=>x.stop()); flujo=null; } }
+async function encenderCamara(){
+  CORRE=true; vContar(); const vid=$('vid');
+  const fallo=()=>{ pararCamara(); vContar(); toast(t('noCamara'),4000); };
+  if(!navigator.mediaDevices || !window.isSecureContext){ fallo(); return; }
+  if('BarcodeDetector' in window){
+    try{
+      const det = new BarcodeDetector({formats:['ean_13','ean_8','upc_a','upc_e','code_128','code_39','code_93','itf','codabar','qr_code']});
+      flujo = await navigator.mediaDevices.getUserMedia({video:{facingMode:'environment',width:{ideal:1280},height:{ideal:720}}});
+      if(!CORRE){ pararCamara(); return; }
+      const v=$('vid'); v.srcObject=flujo; await v.play();
+      const ciclo=async()=>{ if(!CORRE) return; const v2=$('vid');
+        if(!PAUSA && v2 && v2.readyState>=2){ try{ const r=await det.detect(v2); if(r.length) leido(r[0].rawValue); }catch(e){} }
+        setTimeout(ciclo,120); };
+      ciclo(); return;
+    }catch(e){ if(flujo){ flujo.getTracks().forEach(x=>x.stop()); flujo=null; } }
+  }
+  try{
+    estadoCam(t('cargandoLector')); await cargarZXing(); if(!CORRE) return;
+    zx = new ZXing.BrowserMultiFormatReader();
+    await zx.decodeFromConstraints({video:{facingMode:'environment'}}, vid, res=>{ if(res && CORRE) leido(res.getText()); });
+    estadoCam(t('apunta'));
+  }catch(e){ fallo(); }
+}
+document.addEventListener('visibilitychange',()=>{ if(document.hidden && CORRE){ pararCamara(); if(VISTA===vContar) vContar(); } });
+
+/* ============ Informes ============ */
+async function vInformes(){
+  VISTA = vInformes; pararCamara(); cabecera(t('informes'));
+  const b = localStorage.getItem('inv_bodega')||'', m = (CONF&&CONF.mes)||'';
+  main.innerHTML = `<div class="card"><div class="fila"><div><label class="lb">${t('bodega')}</label><select class="input" id="nB"><option value="">${t('todos')}</option>${((CONF&&CONF.bodegas)||[]).map(x=>`<option ${x===b?'selected':''}>${esc(x)}</option>`).join('')}</select></div>
+    <div><label class="lb">${t('mes')}</label><input class="input" id="nM" inputmode="numeric" maxlength="6" value="${esc(m)}"></div></div>
+    <div class="acciones"><button class="btn" id="nVer">${t('recarga')}</button><button class="btn sec" id="nVol">${t('volver')}</button></div></div>
+    <div class="card" id="nLis"><div class="vacio">${t('cargando')}</div></div>${pie()}`;
+  $('nVol').onclick=()=>vInicio();
+  const cargar = async () => { $('nLis').innerHTML=`<div class="vacio">${t('cargando')}</div>`;
+    try{ const r = await api(`/informes?bodega=${encodeURIComponent($('nB').value)}&mes=${encodeURIComponent($('nM').value.trim())}`);
+      $('nLis').innerHTML = r.length ? r.map(x=>`<div class="item" data-i="${esc(x.id)}"><div class="crece"><div class="t">#${esc(x.id)} · ${t('bodega')} ${esc(x.bodega)} · ${t('fila')} ${esc(x.fila)}</div><div class="s">${fechaCol(x.fecha)} · ${esc(x.usuario||x.cod_usu)} · ${esc(x.mes)}</div></div><div class="v">${n0(x.lineas)}<div class="s">${x.con_dif?`<span class="pill falta">${n0(x.con_dif)} ${t('dif').toLowerCase()}</span>`:`<span class="pill ok">OK</span>`}</div></div></div>`).join('') : `<div class="vacio">${t('ninguno')}</div>`;
+      $('nLis').querySelectorAll('[data-i]').forEach(el=>el.onclick=()=>detalleInforme(r.find(x=>String(x.id)===el.dataset.i)));
+    }catch(e){ if(e.message!=='sesion') $('nLis').innerHTML=`<div class="vacio">${t('sinServidor')}</div>`; } };
+  $('nVer').onclick=cargar; cargar();
+}
+async function detalleInforme(inf){
+  modal(`<h3>#${esc(inf.id)} · ${t('bodega')} ${esc(inf.bodega)}</h3><div class="nota">${fechaCol(inf.fecha)} · ${esc(inf.usuario||inf.cod_usu)}</div><div id="dT" class="vacio">${t('cargando')}</div>`);
+  try{ const d = await api('/informes/'+encodeURIComponent(inf.id));
+    $('dT').className=''; $('dT').innerHTML = `<table class="tabla"><tr><th>${t('desc')}</th><th class="n">${t('saldo')}</th><th class="n">${t('contado')}</th><th class="n">${t('dif')}</th></tr>
+      ${d.map(x=>`<tr><td>${esc(x.descrip)}<div class="nota">${esc(x.referencia)}</div></td><td class="n">${n0(x.saldo)}</td><td class="n">${n0(x.cant)}</td><td class="n">${pillDif(x.diferencia)}</td></tr>`).join('')}</table>
+      <div class="acciones"><button class="btn" id="dCsv">${t('exportar')}</button><button class="btn sec" id="dNo">${t('volver')}</button></div>`;
+    $('dNo').onclick=cerrarModal;
+    $('dCsv').onclick=()=>csv(`informe-${inf.id}.csv`,[[t('ref'),t('desc'),'Medida',t('saldo'),t('contado'),t('dif')],...d.map(x=>[x.referencia,x.descrip,x.medida,x.saldo,x.cant,x.diferencia])]);
+  }catch(e){ $('dT').textContent=t('sinServidor'); }
+}
+
+/* ============ Comparativo ============ */
+let COMP=[], FIL_C='todos', BUS_C='';
+async function vComparativo(){
+  VISTA = vComparativo; pararCamara(); cabecera(t('comparativo'));
+  const b = localStorage.getItem('inv_bodega')||'';
+  main.innerHTML = `<div class="card"><label class="lb">${t('bodega')}</label><select class="input" id="pB"><option value="">${t('eligeBodega')}</option>${((CONF&&CONF.bodegas)||[]).map(x=>`<option ${x===b?'selected':''}>${esc(x)}</option>`).join('')}</select>
+    <div class="acciones"><button class="btn" id="pVer">${t('recarga')}</button><button class="btn sec" id="pVol">${t('volver')}</button></div></div><div id="pRes"></div>${pie()}`;
+  $('pVol').onclick=()=>vInicio();
+  const cargar = async () => { const bod=$('pB').value; if(!bod){ toast(t('eligeBodega')); return; } localStorage.setItem('inv_bodega',bod);
+    $('pRes').innerHTML=`<div class="card"><div class="vacio">${t('cargando')}</div></div>`;
+    try{ COMP = await api('/comparativo?bodega='+encodeURIComponent(bod)); pintarComp(bod); }
+    catch(e){ if(e.message!=='sesion') $('pRes').innerHTML=`<div class="card"><div class="vacio">${e.status===403?t('sinPermiso'):t('sinServidor')}</div></div>`; } };
+  $('pVer').onclick=cargar; if(b) cargar();
+}
+function pintarComp(bod){
+  const F = COMP.map(x=>{ const cont = x.conteo==null?null:Number(x.conteo); const d = cont==null?null:cont-Number(x.saldo||0); return {...x, cont, d, vd: d==null?0:d*Number(x.costo||0)}; });
+  const contados=F.filter(x=>x.cont!=null), falt=contados.filter(x=>x.d<0), sobr=contados.filter(x=>x.d>0), sin=F.filter(x=>x.cont==null&&Number(x.saldo)!==0);
+  const vF=falt.reduce((a,x)=>a+x.vd,0), vS=sobr.reduce((a,x)=>a+x.vd,0);
+  const exact = contados.length ? Math.round(100*contados.filter(x=>x.d===0).length/contados.length) : 0;
+  const avance = F.length ? Math.round(100*contados.length/F.length) : 0;
+  let L = FIL_C==='falt'?falt:FIL_C==='sobr'?sobr:FIL_C==='sin'?sin:FIL_C==='dif'?[...falt,...sobr]:F;
+  const q=BUS_C.trim().toLowerCase(); if(q) L=L.filter(x=>String(x.referencia).toLowerCase().includes(q)||String(x.descrip).toLowerCase().includes(q)||String(x.ref_prov||'').toLowerCase().includes(q));
+  L=[...L].sort((a,b)=>Math.abs(b.vd)-Math.abs(a.vd));
+  $('pRes').innerHTML = `<div class="card"><div class="kpis"><div class="kpi"><b>${avance}%</b><span>${t('avance')}</span></div><div class="kpi verde"><b>${exact}%</b><span>${t('exactitud')}</span></div><div class="kpi"><b>${n0(contados.length)}</b><span>${t('refs')}</span></div>
+    <div class="kpi rojo"><b style="font-size:16px">${pesos(vF)}</b><span>${t('valFalt')}</span></div><div class="kpi"><b style="font-size:16px">${pesos(vS)}</b><span>${t('valSobr')}</span></div><div class="kpi ${vF+vS<0?'rojo':'verde'}"><b style="font-size:16px">${pesos(vF+vS)}</b><span>${t('neto')}</span></div></div>
+    <div class="acciones"><button class="btn" id="pCsv">${t('exportar')}</button></div></div>
+    <div class="card"><div class="chips">${[['todos',t('todos'),F.length],['dif',t('conDif'),falt.length+sobr.length],['falt',t('faltantes'),falt.length],['sobr',t('sobrantes'),sobr.length],['sin',t('sinContar'),sin.length]].map(([k,l,n])=>`<button class="chip ${FIL_C===k?'on':''}" data-f="${k}">${l} · ${n}</button>`).join('')}</div>
+    <input class="input" id="pBus" style="margin-top:8px" placeholder="${esc(t('filtrar'))}" value="${esc(BUS_C)}">
+    <div style="margin-top:6px">${L.length?L.slice(0,400).map(x=>`<div class="item"><div class="crece"><div class="t">${esc(x.descrip)}</div><div class="s">${esc(x.referencia)} · ${t('saldo')} ${n0(x.saldo)} · ${t('contado')} ${x.cont==null?'—':n0(x.cont)}</div></div><div class="v">${x.d==null?'<span class="pill">—</span>':pillDif(x.d)}${x.vd?`<div class="s">${pesos(x.vd)}</div>`:''}</div></div>`).join(''):`<div class="vacio">${t('ninguno')}</div>`}</div></div>`;
+  document.querySelectorAll('#pRes [data-f]').forEach(b=>b.onclick=()=>{ FIL_C=b.dataset.f; pintarComp(bod); });
+  $('pBus').oninput=e=>{ BUS_C=e.target.value; const p=e.target.selectionStart; pintarComp(bod); const n=$('pBus'); n.focus(); n.setSelectionRange(p,p); };
+  $('pCsv').onclick=()=>csv(`comparativo-bodega-${bod}.csv`,[[t('ref'),'Ref. proveedor',t('desc'),'Medida',t('saldo'),t('contado'),t('dif'),'Costo','Valor dif.'],...F.map(x=>[x.referencia,x.ref_prov,x.descrip,x.medida,x.saldo,x.cont==null?'':x.cont,x.d==null?'':x.d,x.costo,Math.round(x.vd)])]);
+}
+
+/* ============ Arranque ============ */
+document.documentElement.lang = LANG;
+if('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(()=>{});
+(async () => {
+  if(!TOKEN || !YO){ vLogin(); return; }
+  const s = localStorage.getItem('inv_ses');
+  if(s){ try{ CONF = await api('/config'); SES = await api('/sesion/'+encodeURIComponent(s)); vContar(); return; }catch(e){ localStorage.removeItem('inv_ses'); } }
+  if(TOKEN) vInicio();
+})();
+</script>
+</body>
+</html>

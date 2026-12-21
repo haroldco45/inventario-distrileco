@@ -1,0 +1,51 @@
+# Inventario Distrileco
+
+**Toma de inventario con el celular: se escanea el código de barras con la cámara y el conteo queda de una vez en `factu50` (SQL Server).**
+Reemplaza las terminales WAP: usa las mismas tablas `WAPSESSION`, `WAPDETALLE`, `WAPINFORME`, `WAPDETINF` y las vistas `[toma de inventario]` y `general_comparativo_gyg_wap22`.
+
+## Cómo funciona
+1. El contador entra con su usuario de la tabla **USUARIO** (la misma clave de siempre; la app compara el MD5).
+2. Escoge **bodega** y **mes** (AAAAMM, por defecto el mes actual en hora de Colombia). Si ya tenía un conteo abierto en esa bodega y mes, lo continúa.
+3. **Cuenta**:
+   - **Cámara del celular**: lector nativo en Android (Chrome) y lector ZXing en iPhone, servido desde el mismo servidor (no necesita internet).
+   - **Pistola lectora** Bluetooth/USB o **código a mano** + Enter.
+   - **Buscar por nombre**.
+   - Cada lectura suma 1, 6, 12, 24 u otra cantidad, o **pregunta cuántas**. Pito y vibración en cada lectura, **deshacer** y **cambiar cantidad**.
+   - El código se busca por `referencia` y por `referencia_proveedor`.
+   - Cada lectura se graba en `WAPDETALLE` (SALDO, CANT, DIFERENCIA = CANT − SALDO).
+4. **Cerrar y generar informe**: pide la **fila/ubicación**, crea el encabezado en `WAPINFORME` (con la hora real de Colombia), copia las líneas a `WAPDETINF` y libera la sesión. Todo en una sola transacción.
+5. **Informes** con su detalle y descarga a CSV (Excel).
+6. **Comparativo** sistema vs. conteo por bodega (avance, exactitud, faltantes y sobrantes en pesos a costo ponderado). Solo para PRIV `administrador` y `consulta`.
+
+Español e inglés. Varios celulares a la vez (cada usuario lleva su propio conteo).
+
+## Instalación (en el PC o servidor de Distrileco que ve el SQL Server)
+1. Instalar **Node.js 18 o más nuevo** (https://nodejs.org).
+2. Copiar esta carpeta, por ejemplo a `C:\inventario-distrileco`.
+3. Copiar `.env.ejemplo` como **`.env`** y llenar servidor, base, usuario y clave de SQL Server.
+   Se recomienda crear un usuario propio para la app con `sql/2-usuario-app.sql` (solo tiene permiso sobre estas tablas y vistas).
+4. Doble clic en **`iniciar.bat`** (la primera vez instala lo necesario). La ventana muestra la dirección, por ejemplo `https://192.168.1.20:3443`.
+5. En el **Firewall de Windows**, permitir la entrada por el puerto **3443** (red privada).
+6. En cada celular, conectado al **Wi-Fi de Distrileco**, abrir esa dirección.
+   La primera vez el navegador avisa que el certificado no es de confianza: **Avanzado → Continuar**. Es normal: el servidor crea su propio certificado porque **la cámara del celular solo funciona en páginas https**.
+
+Para que arranque solo con Windows se puede usar `pm2` (`npm i -g pm2 pm2-windows-startup`) o NSSM como servicio.
+
+## Si algo en la base tiene otro nombre
+- Todas las consultas de lectura están en **`consultas.js`** (login, bodegas, producto, búsqueda, comparativo, informes). Se cambian ahí sin tocar lo demás.
+- Al arrancar, el servidor lee los tipos de las columnas WAP y se adapta solo: si `SESSION_ID` o `ID` son identidad o no, si son número o texto, si `FILA` es numérica, si `FECHA` es fecha o texto, y recorta `DESCRIP`/`MEDIDA` al largo de la columna.
+- `sql/1-diagnostico.sql` muestra tipos, la definición de las vistas, ejemplos del sistema anterior y dónde puede estar el código de barras.
+
+## Seguridad
+- Usar solo dentro de la red de Distrileco. **No abrir el puerto 3443 a internet.**
+- Las claves de USUARIO están en MD5 y varias terminales tienen claves de un solo dígito: conviene cambiarlas antes de dar la app a los contadores.
+- El archivo `.env` (claves de SQL Server) y la carpeta `certs/` **no se suben a GitHub** (`.gitignore`).
+
+## Archivos
+- `server.js`: servidor Node.js/Express (HTTPS) + SQL Server (`mssql`).
+- `consultas.js`: consultas de lectura.
+- `public/`: la app del celular (PWA): `index.html`, `manifest.json`, `sw.js`, imágenes.
+- `sql/`: diagnóstico y usuario de SQL Server para la app.
+- `iniciar.bat`: arranque en Windows.
+
+Hecha por **Vibras Positivas HM** · Caucasia, Antioquia · WhatsApp 311 770 0431.
