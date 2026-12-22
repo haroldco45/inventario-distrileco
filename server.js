@@ -110,6 +110,13 @@ function autenticado(req, res, next) {
   req.u = s.usuario; next();
 }
 const puedeComparar = u => CFG.privComparativo.includes((u.priv || '').toLowerCase());
+// Conteo ciego: quien no es administrador/consulta nunca recibe el saldo ni la diferencia
+const OCULTAR = ['saldo', 'diferencia', 'con_dif', 'nuevoEnBodega', 'costo', 'conteo'];
+const ciego = (u, d) => {
+  if (puedeComparar(u)) return d;
+  const q = o => { const c = { ...o }; OCULTAR.forEach(k => delete c[k]); return c; };
+  return Array.isArray(d) ? d.map(q) : q(d);
+};
 
 const app = express();
 app.disable('x-powered-by');
@@ -148,7 +155,7 @@ app.post('/api/login', h(async (req, res) => {
   FALLOS.delete(ip);
   const token = crypto.randomBytes(24).toString('hex');
   TOKENS.set(token, { usuario: u, vence: Date.now() + CFG.horasToken * 3600e3 });
-  res.json({ token, usuario: { ...u, comparativo: puedeComparar(u) } });
+  res.json({ token, usuario: { ...u, comparativo: puedeComparar(u), verSaldo: puedeComparar(u) } });
 }));
 
 app.post('/api/logout', autenticado, (req, res) => {
@@ -163,7 +170,7 @@ app.get('/api/config', autenticado, h(async (req, res) => {
   }
   res.json({
     bodegas: cacheBodegas.lista, mes: mesBogota(), hora: ahoraBogota(),
-    filaNumerica: esNum('WAPINFORME', 'FILA'), comparativo: puedeComparar(req.u),
+    filaNumerica: esNum('WAPINFORME', 'FILA'), comparativo: puedeComparar(req.u), verSaldo: puedeComparar(req.u),
   });
 }));
 
@@ -180,7 +187,7 @@ async function buscarProducto(cod, bodega, mes) {
 app.get('/api/producto', autenticado, h(async (req, res) => {
   const p = await buscarProducto(req.query.cod || '', req.query.bodega || '', req.query.mes);
   if (!p) return res.status(404).json({ error: 'noexiste' });
-  res.json(p);
+  res.json(ciego(req.u, p));
 }));
 app.get('/api/buscar', autenticado, h(async (req, res) => {
   const q = String(req.query.q || '').trim();
@@ -190,7 +197,7 @@ app.get('/api/buscar', autenticado, h(async (req, res) => {
     .input('bodega', sql.VarChar(20), String(req.query.bodega || '').trim())
     .input('mes', sql.VarChar(10), mesValido(req.query.mes))
     .query(Q.buscar);
-  res.json(r.recordset);
+  res.json(ciego(req.u, r.recordset));
 }));
 
 // ---------- Sesión de conteo (WAPSESSION + WAPDETALLE) ----------
@@ -241,13 +248,13 @@ app.post('/api/sesion', autenticado, h(async (req, res) => {
       await tx.commit(); nueva = true;
     } catch (e) { await tx.rollback().catch(() => {}); throw e; }
   }
-  res.json({ id: String(id), bodega, mes, nueva, lineas: await lineas(id) });
+  res.json({ id: String(id), bodega, mes, nueva, lineas: ciego(req.u, await lineas(id)) });
 }));
 
 app.get('/api/sesion/:id', autenticado, h(async (req, res) => {
   const s = await miSesion(req.params.id, req.u);
   if (!s) return res.status(404).json({ error: 'nosesion' });
-  res.json({ id: String(s.id), bodega: s.bodega, mes: s.mes, lineas: await lineas(s.id) });
+  res.json({ id: String(s.id), bodega: s.bodega, mes: s.mes, lineas: ciego(req.u, await lineas(s.id)) });
 }));
 
 // Suma (o fija) la cantidad de una referencia en la sesión
@@ -282,7 +289,7 @@ app.post('/api/conteo', autenticado, h(async (req, res) => {
                       VALUES (@s, @r, @d, @sal, @c, @dif, @me)`);
     }
     await tx.commit();
-    res.json({ referencia: prod.referencia, descrip: prod.descrip, medida: prod.medida, saldo, cant: nueva, diferencia: nueva - saldo, antes });
+    res.json(ciego(req.u, { referencia: prod.referencia, descrip: prod.descrip, medida: prod.medida, saldo, cant: nueva, diferencia: nueva - saldo, antes }));
   } catch (e) { await tx.rollback().catch(() => {}); throw e; }
 }));
 
@@ -340,11 +347,11 @@ app.get('/api/informes', autenticado, h(async (req, res) => {
     .input('bodega', sql.VarChar(20), String(req.query.bodega || '').trim())
     .input('mes', sql.VarChar(10), String(req.query.mes || '').trim())
     .query(Q.informes);
-  res.json(r.recordset);
+  res.json(ciego(req.u, r.recordset));
 }));
 app.get('/api/informes/:id', autenticado, h(async (req, res) => {
   const r = await (await db()).request().input('id', sql.VarChar(40), String(req.params.id)).query(Q.informeDetalle);
-  res.json(r.recordset);
+  res.json(ciego(req.u, r.recordset));
 }));
 app.get('/api/comparativo', autenticado, h(async (req, res) => {
   if (!puedeComparar(req.u)) return res.status(403).json({ error: 'permiso' });

@@ -17,6 +17,8 @@ Reemplaza las terminales WAP: usa las mismas tablas `WAPSESSION`, `WAPDETALLE`, 
 5. **Informes** con su detalle y descarga a CSV (Excel).
 6. **Comparativo** sistema (saldo del mes en `saldosbodega_2000`) vs. conteo de los informes cerrados, por bodega y mes (avance, exactitud, faltantes y sobrantes en pesos a costo ponderado). Solo para PRIV `administrador` y `consulta`.
 
+**Conteo ciego:** los contadores (PRIV `vendedor`) nunca ven el saldo del sistema ni la diferencia; solo ven lo que cuentan. El servidor ni siquiera les envía esos datos. El saldo sí se guarda en WAPDETALLE/WAPDETINF y lo ven `administrador` y `consulta` (configurable en `PRIV_COMPARATIVO`).
+
 Español e inglés. Varios celulares a la vez (cada usuario lleva su propio conteo).
 
 ## Instalación (en el PC o servidor de Distrileco que ve el SQL Server)
