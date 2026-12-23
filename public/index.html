@@ -73,6 +73,12 @@ main{max-width:760px;margin:0 auto;padding:12px}
 .tabla td.n,.tabla th.n{text-align:right}
 .pie{text-align:center;color:var(--gris);font-size:12px;padding:16px 0 30px}
 .reloj{font-variant-numeric:tabular-nums}
+.um{background:#fff6e0;border:2px solid #f0b429;border-radius:14px;padding:10px 12px;margin:10px 0}
+.um .en{font-size:12px;font-weight:800;color:#8a5a00;letter-spacing:.5px}
+.um .u{font-size:26px;font-weight:900;color:#5c3b00;line-height:1.1}
+.um .g{font-size:14px;color:#5c3b00;margin-top:2px}
+.um .p{font-size:13px;color:#8a5a00;margin-top:6px}
+.um.chico .u{font-size:18px}
 </style>
 </head>
 <body>
@@ -95,7 +101,7 @@ eligeBodega:'Elija la bodega',camara:'Cámara',encender:'Encender cámara',apaga
 porLectura:'Cada lectura suma',preguntar:'Preguntar cantidad',otra:'Otra',codigo:'Código o referencia',agregar:'Agregar',buscarNombre:'Buscar por nombre',
 ultima:'Última lectura',saldo:'Sistema',contado:'Contado',dif:'Diferencia',deshacer:'Deshacer',fijar:'Cambiar cantidad',borrar:'Quitar',
 refs:'Referencias',unid:'Unidades',conDif:'Con diferencia',contados:'Lo contado',filtrar:'Filtrar lo contado',cerrar:'Cerrar y generar informe',
-noExiste:'no está en esta bodega',sinSaldoB:'no tiene saldo en esta bodega: se cuenta como sobrante',cuantas:'¿Cuántas unidades?',cancelar:'Cancelar',guardar:'Guardar',quitarQ:'¿Quitar esta referencia del conteo?',
+noExiste:'no está en esta bodega',sinSaldoB:'no tiene saldo en esta bodega: se cuenta como sobrante',cuantas:'¿Cuántas unidades?',cuentaEn:'CUENTE EN',cuantasEn:'Cantidad en {u}',presenta:'Presentación según el nombre',cancelar:'Cancelar',guardar:'Guardar',quitarQ:'¿Quitar esta referencia del conteo?',
 fila:'Fila / ubicación',filaNum:'Debe ser un número',cerrarQ:'Se guarda el informe en WAPINFORME / WAPDETINF y el conteo queda cerrado.',confirmar:'Confirmar',
 vacia:'No hay nada contado todavía',informeOk:'Informe generado',lineas:'líneas',volver:'Volver',nuevoConteo:'Nuevo conteo',
 todos:'Todos',faltantes:'Faltantes',sobrantes:'Sobrantes',sinContar:'Sin contar',valFalt:'Faltante $',valSobr:'Sobrante $',neto:'Neto $',
@@ -109,7 +115,7 @@ eligeBodega:'Choose the warehouse',camara:'Camera',encender:'Turn camera on',apa
 porLectura:'Each scan adds',preguntar:'Ask quantity',otra:'Other',codigo:'Code or reference',agregar:'Add',buscarNombre:'Search by name',
 ultima:'Last scan',saldo:'System',contado:'Counted',dif:'Difference',deshacer:'Undo',fijar:'Change quantity',borrar:'Remove',
 refs:'Items',unid:'Units',conDif:'With difference',contados:'Counted so far',filtrar:'Filter counted items',cerrar:'Close and create report',
-noExiste:'is not in this warehouse',sinSaldoB:'has no stock in this warehouse: counted as over',cuantas:'How many units?',cancelar:'Cancel',guardar:'Save',quitarQ:'Remove this item from the count?',
+noExiste:'is not in this warehouse',sinSaldoB:'has no stock in this warehouse: counted as over',cuantas:'How many units?',cuentaEn:'COUNT IN',cuantasEn:'Quantity in {u}',presenta:'Pack size from the name',cancelar:'Cancel',guardar:'Save',quitarQ:'Remove this item from the count?',
 fila:'Row / location',filaNum:'Must be a number',cerrarQ:'The report is saved to WAPINFORME / WAPDETINF and this count is closed.',confirmar:'Confirm',
 vacia:'Nothing counted yet',informeOk:'Report created',lineas:'lines',volver:'Back',nuevoConteo:'New count',
 todos:'All',faltantes:'Short',sobrantes:'Over',sinContar:'Not counted',valFalt:'Short $',valSobr:'Over $',neto:'Net $',
@@ -214,6 +220,14 @@ async function vInicio(){
 
 /* ============ Contar ============ */
 function kpiClase(){ return VER()?'kpis':'kpis k2'; }
+function UM(medida){
+  const cod = String(medida||'').trim().toUpperCase();
+  const d = (CONF && CONF.unidades && CONF.unidades[cod]) || null;
+  return { cod, nombre: d ? (LANG==='en'?d.en:d.es) : (cod || '—'), guia: d ? (LANG==='en'?d.guiaEn:d.guia) : '' };
+}
+function presentacion(descrip){ const m = String(descrip||'').match(/\d+(?:[.,]\d+)?\s*[A-Z]*\s*\*\s*\d+(?:[.,]\d+)?\s*[A-Z]*(?:\s*\*\s*\d+(?:[.,]\d+)?\s*[A-Z]*)*/i); return m ? m[0].replace(/\s+/g,'') : ''; }
+function bloqueUM(p, chico){ const u=UM(p.medida), pr=presentacion(p.descrip);
+  return `<div class="um${chico?' chico':''}"><div class="en">${t('cuentaEn')}</div><div class="u">${esc(u.nombre)}${u.cod&&u.nombre!==u.cod?` <span style="font-size:13px;font-weight:700">(${esc(u.cod)})</span>`:''}</div>${u.guia?`<div class="g">${esc(u.guia)}</div>`:''}${pr?`<div class="p">${t('presenta')}: <b>${esc(pr)}</b></div>`:''}</div>`; }
 function resumenSes(){ const L = SES.lineas; return { refs:L.length, unid:L.reduce((a,x)=>a+(Number(x.cant)||0),0), dif:L.filter(x=>Number(x.diferencia)!==0).length }; }
 function vContar(){
   VISTA = vContar; cabecera(`${t('bodega')} ${SES.bodega} · ${SES.mes} · ${t('sesion')} ${SES.id}`);
@@ -257,6 +271,7 @@ function pintarUlt(){ const c=$('cUlt'); if(!c) return; if(!ULT){ c.innerHTML=''
   if(ULT.mal){ c.innerHTML = `<div class="card ultima mal"><div class="nota">${t('ultima')}</div><div class="t">${esc(ULT.cod)}</div><div>${t('noExiste')}</div></div>`; return; }
   c.innerHTML = `<div class="card ultima"><div class="nota">${t('ultima')} · ${esc(ULT.referencia)}${ULT.medida?' · '+esc(ULT.medida):''}</div>
     <div class="t">${esc(ULT.descrip)}</div>
+    ${bloqueUM(ULT, true)}
     ${VER()?`<div class="kpis" style="margin-top:8px"><div class="kpi"><b>${n0(ULT.saldo)}</b><span>${t('saldo')}</span></div><div class="kpi verde"><b>${n0(ULT.cant)}</b><span>${t('contado')}</span></div><div class="kpi"><b>${pillDif(ULT.diferencia)}</b><span>${t('dif')}</span></div></div>`
       :`<div class="kpis k2" style="margin-top:8px"><div class="kpi verde"><b>${n0(ULT.cant)}</b><span>${t('contado')}</span></div><div class="kpi"><b>+${n0(ULT.sumado)}</b><span>${t('ultima')}</span></div></div>`}
     <div class="acciones"><button class="btn sec" id="uDes">${t('deshacer')} (−${n0(ULT.sumado)})</button><button class="btn sec" id="uFij">${t('fijar')}</button></div></div>`;
@@ -303,7 +318,8 @@ function pedirCantidad(p, modo){
   PAUSA = true;
   const actual = (SES.lineas.find(x=>x.referencia===p.referencia)||{}).cant || 0;
   modal(`<h3>${esc(p.descrip)}</h3><div class="nota">${esc(p.referencia)}${VER()?` · ${t('saldo')} ${n0(p.saldo)}`:''} · ${t('contado')} ${n0(actual)}</div>
-    <label class="lb">${modo==='fijar'?t('fijar'):t('cuantas')}</label><input class="input" id="mQ" inputmode="decimal" value="${modo==='fijar'?actual:1}">
+    ${bloqueUM(p)}
+    <label class="lb">${modo==='fijar'?t('fijar'):t('cuantasEn').replace('{u}', UM(p.medida).nombre)}</label><input class="input" id="mQ" inputmode="decimal" value="${modo==='fijar'?actual:1}">
     <div class="acciones"><button class="btn verde" id="mOk">${t('guardar')}</button><button class="btn sec" id="mNo">${t('cancelar')}</button></div>`);
   const q=$('mQ'); setTimeout(()=>{q.focus();q.select();},80);
   const ok = async () => { const v=num(q.value); cerrarModal(); if(modo==='sumar' && !v) return; await enviar(p.referencia, v, modo); };

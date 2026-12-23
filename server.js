@@ -13,6 +13,7 @@ const crypto = require('crypto');
 const express = require('express');
 const sql = require('mssql');
 const Q = require('./consultas');
+const UNIDADES = require('./unidades');
 
 const CFG = {
   puertoHttp: Number(process.env.PUERTO_HTTP || 3000),
@@ -170,7 +171,7 @@ app.get('/api/config', autenticado, h(async (req, res) => {
   }
   res.json({
     bodegas: cacheBodegas.lista, mes: mesBogota(), hora: ahoraBogota(),
-    filaNumerica: esNum('WAPINFORME', 'FILA'), comparativo: puedeComparar(req.u), verSaldo: puedeComparar(req.u),
+    filaNumerica: esNum('WAPINFORME', 'FILA'), comparativo: puedeComparar(req.u), verSaldo: puedeComparar(req.u), unidades: UNIDADES,
   });
 }));
 
