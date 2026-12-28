@@ -14,12 +14,15 @@ const express = require('express');
 const sql = require('mssql');
 const Q = require('./consultas');
 const UNIDADES = require('./unidades');
+const montarBarras = require('./barras');
 
 const CFG = {
   puertoHttp: Number(process.env.PUERTO_HTTP || 3000),
   puertoHttps: Number(process.env.PUERTO_HTTPS || 3443),
   borrarSesionAlCerrar: (process.env.BORRAR_SESION_AL_CERRAR || 'si').toLowerCase() !== 'no',
   privComparativo: (process.env.PRIV_COMPARATIVO || 'administrador,consulta').toLowerCase().split(',').map(s => s.trim()),
+  // Mes en que se graba el inventario en todos los celulares (AAAAMM). Vacío = mes actual.
+  mesFijo: /^\d{6}$/.test((process.env.MES_INVENTARIO || '').trim()) ? process.env.MES_INVENTARIO.trim() : '',
   horasToken: Number(process.env.HORAS_SESION || 12),
 };
 
@@ -58,7 +61,7 @@ function partesBogota(d = new Date()) {
   return p;
 }
 const ahoraBogota = () => { const p = partesBogota(); return `${p.year}-${p.month}-${p.day} ${p.hour}:${p.minute}:${p.second}`; };
-const mesBogota = () => { const p = partesBogota(); return `${p.year}${p.month}`; };
+const mesBogota = () => { const p = partesBogota(); return CFG.mesFijo || `${p.year}${p.month}`; };
 
 // ---------- Esquema de las tablas WAP (se lee al arrancar) ----------
 const TABLAS = ['WAPSESSION', 'WAPDETALLE', 'WAPINFORME', 'WAPDETINF', 'USUARIO'];
@@ -172,6 +175,7 @@ app.get('/api/config', autenticado, h(async (req, res) => {
   res.json({
     bodegas: cacheBodegas.lista, mes: mesBogota(), hora: ahoraBogota(),
     filaNumerica: esNum('WAPINFORME', 'FILA'), comparativo: puedeComparar(req.u), verSaldo: puedeComparar(req.u), unidades: UNIDADES,
+    codigos: BARRAS.puede(req.u), mesFijo: !!CFG.mesFijo,
   });
 }));
 
@@ -180,6 +184,7 @@ const mesValido = m => (/^\d{6}$/.test(String(m || '').trim()) ? String(m).trim(
 async function buscarProducto(cod, bodega, mes) {
   const r = await (await db()).request()
     .input('cod', sql.VarChar(60), String(cod).trim())
+    .input('alt', sql.VarChar(60), montarBarras.gemelo(String(cod).trim()))
     .input('bodega', sql.VarChar(20), String(bodega).trim())
     .input('mes', sql.VarChar(10), mesValido(mes))
     .query(Q.producto);
@@ -362,6 +367,9 @@ app.get('/api/comparativo', autenticado, h(async (req, res) => {
     .query(Q.comparativo);
   res.json(r.recordset);
 }));
+
+// ---------- Arreglar códigos de barras (kardex.CODIGOBARRAS) ----------
+const BARRAS = montarBarras(app, { db, autenticado, h, mesValido, ahoraBogota });
 
 app.use('/api', (req, res) => res.status(404).json({ error: 'ruta' }));
 

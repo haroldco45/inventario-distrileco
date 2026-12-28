@@ -79,6 +79,12 @@ main{max-width:760px;margin:0 auto;padding:12px}
 .um .g{font-size:14px;color:#5c3b00;margin-top:2px}
 .um .p{font-size:13px;color:#8a5a00;margin-top:6px}
 .um.chico .u{font-size:18px}
+.cod{font-family:ui-monospace,Consolas,monospace;letter-spacing:.5px;overflow-wrap:anywhere}.cod.grande{font-size:22px;color:var(--verde)}
+.cambio{margin:10px 0;line-height:1.7}
+.aviso{background:#fff0d4;border-left:5px solid var(--ambar);border-radius:10px;padding:10px 12px;margin-top:10px;font-weight:600;font-size:14px}
+.aviso .t{font-size:15px}
+.barra{height:12px;border-radius:99px;background:#e4edf4;overflow:hidden;margin:8px 0 4px}.barra i{display:block;height:100%;background:linear-gradient(90deg,var(--azul2),var(--verde));transition:width .5s}
+.grupo{border:1.5px solid var(--borde);border-radius:12px;padding:8px 10px;margin-top:10px}
 </style>
 </head>
 <body>
@@ -94,7 +100,18 @@ main{max-width:760px;margin:0 auto;padding:12px}
 'use strict';
 /* ============ Textos ES / EN ============ */
 const TX = {
-es:{titulo:'Inventario Distrileco',sub:'Toma de inventario con el celular',heroP:'Escanee los códigos de barras con la cámara y el conteo queda de una vez en factu50.',
+es:{
+arreglar:'Arreglar códigos de barras',codArregle:'Arreglar este código',codLeaPistola:'Código o pistola',codRevisar:'Revisar',codCambios:'Cambios hechos',codVolverConteo:'Volver al conteo',
+codInactivo:'Inactivo',codSin:'sin código',codGrabado:'Código grabado en factu50',codPaso:'→',codQuitado:'Se le quitó a la referencia',codSigLista:'Siguiente de la lista',codOtro:'Leer otro',
+codLeaDe:'Ahora lea el código de este producto',codActual:'Código en el sistema',codEmpaque:'Lea el código que trae ese empaque, no el de otra presentación.',
+codEnVarios:'Este código está en varios productos:',codYaEs:'Este código ya es de:',codToqueDueno:'Toque el producto que tiene en la mano: se queda con el código y se les quita a los demás.',codBien:'Está bien, siguiente',codNoEs:'No es este producto',
+codNuevo:'Este código no está en el sistema',codDeQuien:'¿De qué producto es?',codYaBien:'Este producto ya tiene ese código',codConfirme:'Confirme antes de grabar',codNoEstandar:'Este código no cumple el dígito de control de los códigos comerciales. Compárelo con el número impreso en el empaque antes de grabar.',
+codSeQuita:'Este código lo tiene hoy otro producto. Si lo graba aquí, el otro queda sin código:',codMover:'Pasarlo a este producto',codGrabar:'Grabar código',codAyuda:'Lea el código de cualquier producto de la bodega, o toque uno de la lista de abajo y léale el código.',
+codBuscaPor:'Nombre, referencia o proveedor',codDeshecho:'Listo, quedó como estaba',codSinCod:'Sin código',codRepetidos:'Repetidos',codRaros:'Para revisar',codSinExist:'sin existencia',codPorArreglar:'Por arreglar',codDe:'de',codListos:'productos con existencia tienen el código bien',
+codExpSin:'Tienen existencia pero la cámara no los va a encontrar. Toque uno y léale el código.',codExpRep:'El mismo código está en varios productos: al contar, la app no sabe cuál es. Toque el correcto y lea el código.',codExpRar:'El código no es comercial (muy corto, con letras o mal digitado). Algunos pueden ser códigos internos y estar bien.',
+codFiltro:'Filtrar la lista',codNada:'Nada pendiente aquí',codYaDeshecho:'deshecho',codDeshacerQ:'¿Dejar el código como estaba antes?',
+ecCodigo:'Eso no parece un código de barras de producto',ecCambio:'Otra persona acaba de cambiar ese producto. Revise y vuelva a grabar.',ecOcupado:'Otro celular está grabando. Intente de nuevo.',ecScript:'Falta correr el script 3-codigos-de-barras.sql en el servidor',ecVista:'No se grabó: la vista barrasinventario no mostró el código nuevo. Avise al administrador.',ecNoGrabo:'SQL Server no grabó el cambio. No quedó nada modificado.',ecRefRep:'Esa referencia está repetida en el kardex. Arréglela primero en GYG.',ecPermiso:'Su usuario no tiene permiso para arreglar códigos',ecYa:'Ese cambio ya se había deshecho',ecNoExiste:'Ese producto no está en el kardex',ecRepetido:'No se puede: ese código ya lo tiene otro producto',
+titulo:'Inventario Distrileco',sub:'Toma de inventario con el celular',heroP:'Escanee los códigos de barras con la cámara y el conteo queda de una vez en factu50.',
 usuario:'Usuario',clave:'Clave',entrar:'Entrar',salir:'Salir',malLogin:'Usuario o clave incorrectos',bloqueado:'Demasiados intentos. Espere 10 minutos.',sinServidor:'No hay conexión con el servidor de Distrileco',
 hola:'Hola',bodega:'Bodega',mes:'Mes (AAAAMM)',empezar:'Empezar o continuar conteo',informes:'Informes',comparativo:'Comparativo',horaCol:'Hora Colombia',
 eligeBodega:'Elija la bodega',camara:'Cámara',encender:'Encender cámara',apagar:'Apagar cámara',apunta:'Apunte al código de barras',cargandoLector:'Cargando el lector…',noCamara:'No se pudo abrir la cámara. Revise el permiso o escriba el código.',
@@ -108,7 +125,18 @@ todos:'Todos',faltantes:'Faltantes',sobrantes:'Sobrantes',sinContar:'Sin contar'
 exportar:'Descargar CSV (Excel)',cargando:'Cargando…',ninguno:'Nada por aquí',usuarioCol:'Usuario',fecha:'Fecha',ref:'Ref.',desc:'Descripción',
 sesion:'Conteo',repite:'Ya leído hace un momento',otraCam:'Cambiar cámara',linterna:'Linterna',lectorA:'Usar lector A',lectorB:'Probar lector B',error:'Algo falló',reintentar:'Reintentar',sinPermiso:'Su usuario no tiene permiso para ver el comparativo',
 avance:'Avance',exactitud:'Exactitud',recarga:'Actualizar',hecho:'Hecho por Vibras Positivas HM · Caucasia'},
-en:{titulo:'Distrileco Inventory',sub:'Stock count from your phone',heroP:'Scan barcodes with the camera and the count goes straight into factu50.',
+en:{
+arreglar:'Fix barcodes',codArregle:'Fix this barcode',codLeaPistola:'Code or scanner',codRevisar:'Check',codCambios:'Changes made',codVolverConteo:'Back to the count',
+codInactivo:'Inactive',codSin:'no barcode',codGrabado:'Barcode saved in factu50',codPaso:'→',codQuitado:'Removed from item',codSigLista:'Next on the list',codOtro:'Scan another',
+codLeaDe:'Now scan the barcode of this product',codActual:'Barcode in the system',codEmpaque:'Scan the barcode on that package, not on another pack size.',
+codEnVarios:'This barcode is on several products:',codYaEs:'This barcode already belongs to:',codToqueDueno:'Tap the product you are holding: it keeps the barcode and the others lose it.',codBien:'Correct, next',codNoEs:'It is not this product',
+codNuevo:'This barcode is not in the system',codDeQuien:'Which product is it?',codYaBien:'This product already has that barcode',codConfirme:'Confirm before saving',codNoEstandar:'This code fails the check digit used by retail barcodes. Compare it with the number printed on the package before saving.',
+codSeQuita:'Another product has this barcode today. If you save it here, the other one is left without a barcode:',codMover:'Move it to this product',codGrabar:'Save barcode',codAyuda:'Scan any product in the warehouse, or tap one from the list below and scan its barcode.',
+codBuscaPor:'Name, reference or supplier',codDeshecho:'Done, it is back as it was',codSinCod:'No barcode',codRepetidos:'Repeated',codRaros:'To review',codSinExist:'no stock',codPorArreglar:'To fix',codDe:'of',codListos:'products in stock have a good barcode',
+codExpSin:'They have stock but the camera will not find them. Tap one and scan its barcode.',codExpRep:'The same barcode is on several products, so the app cannot tell which one is counted. Tap the right one and scan the barcode.',codExpRar:'Not a retail barcode (too short, with letters or mistyped). Some may be internal codes and be fine.',
+codFiltro:'Filter the list',codNada:'Nothing pending here',codYaDeshecho:'undone',codDeshacerQ:'Put the barcode back as it was?',
+ecCodigo:'That does not look like a product barcode',ecCambio:'Someone else just changed that product. Check it and save again.',ecOcupado:'Another phone is saving. Try again.',ecScript:'Script 3-codigos-de-barras.sql has not been run on the server',ecVista:'Not saved: the barrasinventario view did not show the new barcode. Tell the administrator.',ecNoGrabo:'SQL Server did not save the change. Nothing was modified.',ecRefRep:'That reference is repeated in the kardex. Fix it in GYG first.',ecPermiso:'Your user cannot fix barcodes',ecYa:'That change was already undone',ecNoExiste:'That product is not in the kardex',ecRepetido:'Not possible: another product already has that barcode',
+titulo:'Distrileco Inventory',sub:'Stock count from your phone',heroP:'Scan barcodes with the camera and the count goes straight into factu50.',
 usuario:'User',clave:'Password',entrar:'Sign in',salir:'Sign out',malLogin:'Wrong user or password',bloqueado:'Too many attempts. Wait 10 minutes.',sinServidor:'Cannot reach the Distrileco server',
 hola:'Hi',bodega:'Warehouse',mes:'Month (YYYYMM)',empezar:'Start or continue count',informes:'Reports',comparativo:'Comparison',horaCol:'Colombia time',
 eligeBodega:'Choose the warehouse',camara:'Camera',encender:'Turn camera on',apagar:'Turn camera off',apunta:'Point at the barcode',cargandoLector:'Loading scanner…',noCamara:'Could not open the camera. Check the permission or type the code.',
@@ -153,7 +181,7 @@ async function api(ruta, op={}){
     body: op.body ? JSON.stringify(op.body) : undefined });
   let d = null; try{ d = await r.json(); }catch(e){}
   if(r.status===401 && ruta!=='/login'){ salir(true); throw new Error('sesion'); }
-  if(!r.ok){ const e = new Error((d&&d.error)||'error'); e.status=r.status; e.det=d&&d.detalle; throw e; }
+  if(!r.ok){ const e = new Error((d&&d.error)||'error'); e.status=r.status; e.det=d&&d.detalle; e.datos=d; throw e; }
   return d;
 }
 function salir(silencio){ if(TOKEN && !silencio) api('/logout',{method:'POST'}).catch(()=>{}); TOKEN=''; YO=null; localStorage.removeItem('inv_token'); localStorage.removeItem('inv_yo'); pararCamara(); vLogin(); }
@@ -172,6 +200,7 @@ function cabecera(sub){ $('cab').classList.remove('oculto'); $('cabT').textConte
 $('bIdioma').onclick = () => { LANG = LANG==='es'?'en':'es'; localStorage.setItem('inv_lang',LANG); document.documentElement.lang=LANG; VISTA(); };
 $('bSalir').onclick = () => salir();
 let VISTA = vLogin;
+let VCAM = vContar;       // pantalla que está usando la cámara: contar o arreglar códigos
 const pie = () => `<div class="pie">${t('hecho')} · <span class="reloj" id="reloj">${horaCol()}</span></div>`;
 setInterval(()=>{ const r=$('reloj'); if(r) r.textContent=horaCol(); }, 20000);
 
@@ -202,9 +231,10 @@ async function vInicio(){
   <div class="card">
     <label class="lb">${t('bodega')}</label>
     <select class="input" id="iB"><option value="">${t('eligeBodega')}</option>${CONF.bodegas.map(b=>`<option ${b===ultB?'selected':''}>${esc(b)}</option>`).join('')}</select>
-    <label class="lb">${t('mes')}</label><input class="input" id="iM" inputmode="numeric" maxlength="6" value="${esc(CONF.mes)}">
+    <label class="lb">${t('mes')}</label><input class="input" id="iM" inputmode="numeric" maxlength="6" value="${esc(CONF.mes)}" ${CONF.mesFijo?'readonly':''}>
     <div class="acciones"><button class="btn verde full" id="iEmp">${t('empezar')}</button></div>
     <div class="acciones"><button class="btn sec" id="iInf">${t('informes')}</button>${CONF.comparativo?`<button class="btn sec" id="iCom">${t('comparativo')}</button>`:''}</div>
+    ${CONF.codigos?`<div class="acciones"><button class="btn ambar full" id="iCod">${t('arreglar')}</button></div>`:''}
   </div>${pie()}`;
   $('iEmp').onclick = async () => {
     const bodega = $('iB').value, mes = $('iM').value.trim();
@@ -214,6 +244,7 @@ async function vInicio(){
     try{ SES = await api('/sesion',{method:'POST',body:{bodega,mes}}); ORDEN=[]; ULT=null; localStorage.setItem('inv_ses', SES.id); vContar(); }
     catch(e){ toast(t('error')+': '+(e.det||e.message)); }
   };
+  if($('iCod')) $('iCod').onclick = () => { if(!$('iB').value){ toast(t('eligeBodega')); return; } if(localStorage.getItem('inv_bodega')!==$('iB').value) COD.pend=null; localStorage.setItem('inv_bodega',$('iB').value); SES=null; abrirCodigos(); };
   $('iInf').onclick = () => vInformes();
   if($('iCom')) $('iCom').onclick = () => vComparativo();
 }
@@ -230,7 +261,7 @@ function bloqueUM(p, chico){ const u=UM(p.medida), pr=presentacion(p.descrip);
   return `<div class="um${chico?' chico':''}"><div class="en">${t('cuentaEn')}</div><div class="u">${esc(u.nombre)}${u.cod&&u.nombre!==u.cod?` <span style="font-size:13px;font-weight:700">(${esc(u.cod)})</span>`:''}</div>${u.guia?`<div class="g">${esc(u.guia)}</div>`:''}${pr?`<div class="p">${t('presenta')}: <b>${esc(pr)}</b></div>`:''}</div>`; }
 function resumenSes(){ const L = SES.lineas; return { refs:L.length, unid:L.reduce((a,x)=>a+(Number(x.cant)||0),0), dif:L.filter(x=>Number(x.diferencia)!==0).length }; }
 function vContar(){
-  VISTA = vContar; cabecera(`${t('bodega')} ${SES.bodega} · ${SES.mes} · ${t('sesion')} ${SES.id}`);
+  VISTA = vContar; VCAM = vContar; cabecera(`${t('bodega')} ${SES.bodega} · ${SES.mes} · ${t('sesion')} ${SES.id}`);
   main.innerHTML = `
   <div class="card">
     <div class="camara" id="cam"><video id="vid" playsinline muted></video><div class="mira"></div><div class="linea"></div><div class="estado" id="camE">${t('apunta')}</div></div>
@@ -268,7 +299,7 @@ function pintarKpi(){ const k=$('cKpi'); if(!k) return; const r=resumenSes();
   k.className = kpiClase(); k.innerHTML = `<div class="kpi"><b>${n0(r.refs)}</b><span>${t('refs')}</span></div><div class="kpi verde"><b>${n0(r.unid)}</b><span>${t('unid')}</span></div>${VER()?`<div class="kpi ${r.dif?'rojo':''}"><b>${n0(r.dif)}</b><span>${t('conDif')}</span></div>`:''}`; }
 function pillDif(d){ d=Number(d)||0; return `<span class="pill ${d===0?'ok':d<0?'falta':'sobra'}">${d>0?'+':''}${n0(d)}</span>`; }
 function pintarUlt(){ const c=$('cUlt'); if(!c) return; if(!ULT){ c.innerHTML=''; return; }
-  if(ULT.mal){ c.innerHTML = `<div class="card ultima mal"><div class="nota">${t('ultima')}</div><div class="t">${esc(ULT.cod)}</div><div>${t('noExiste')}</div></div>`; return; }
+  if(ULT.mal){ c.innerHTML = `<div class="card ultima mal"><div class="nota">${t('ultima')}</div><div class="t">${esc(ULT.cod)}</div><div>${t('noExiste')}</div>${CONF&&CONF.codigos?`<div class="acciones"><button class="btn ambar" id="uArr">${t('codArregle')}</button></div>`:''}</div>`; if($('uArr')) $('uArr').onclick=()=>abrirCodigos(ULT.cod); return; }
   c.innerHTML = `<div class="card ultima"><div class="nota">${t('ultima')} · ${esc(ULT.referencia)}${ULT.medida?' · '+esc(ULT.medida):''}</div>
     <div class="t">${esc(ULT.descrip)}</div>
     ${bloqueUM(ULT, true)}
@@ -296,6 +327,7 @@ async function leido(cod, manual){
   ultimoCod = { c:cod, ts:Date.now() };
   PAUSA = true; estadoCam('…');
   try{
+    if(VCAM===vCodigos){ await leidoCodigo(cod, manual); return; }
     const p = await api(`/producto?cod=${encodeURIComponent(cod)}&bodega=${encodeURIComponent(SES.bodega)}&mes=${encodeURIComponent(SES.mes)}`);
     if(p.nuevoEnBodega && VER()) toast(`${p.descrip} ${t('sinSaldoB')}`, 3500);
     if(MODO==='preguntar'){ PAUSA=false; pedirCantidad(p,'sumar'); return; }
@@ -390,8 +422,8 @@ async function nativoSirve(){
   try{ const f = await BarcodeDetector.getSupportedFormats(); return f.includes('ean_13') || f.includes('code_128'); }catch(e){ return false; }
 }
 async function encenderCamara(){
-  CORRE=true; vContar();
-  const fallo=()=>{ pararCamara(); vContar(); toast(t('noCamara'),4000); };
+  CORRE=true; VCAM();
+  const fallo=()=>{ pararCamara(); VCAM(); toast(t('noCamara'),4000); };
   if(!navigator.mediaDevices || !window.isSecureContext){ fallo(); return; }
   try{ flujo = await abrirFlujo(); }catch(e){ fallo(); return; }
   if(!CORRE){ pararCamara(); return; }
@@ -419,7 +451,7 @@ async function usarZXing(){
     zx = new ZXing.BrowserMultiFormatReader(H, 150); MOTOR='zxing';
     await zx.decodeFromStream(flujo, $('vid'), res=>{ if(res && CORRE && !PAUSA) leido(res.getText()); });
     estadoCam(t('apunta')+' · B');
-  }catch(e){ pararCamara(); vContar(); toast(t('noCamara'),4000); }
+  }catch(e){ pararCamara(); VCAM(); toast(t('noCamara'),4000); }
 }
 function pintarBotonesCam(cap){
   const c=$('camBtns'); if(!c) return;
@@ -434,7 +466,185 @@ function pintarBotonesCam(cap){
   if($('kLuz')) $('kLuz').onclick = async () => { const tr=flujo&&flujo.getVideoTracks()[0]; LUZ=!LUZ; try{ await tr.applyConstraints({advanced:[{torch:LUZ}]}); }catch(e){} };
   if($('kLec')) $('kLec').onclick = async () => { FORZAR_ZX=!FORZAR_ZX; localStorage.setItem('inv_zx',FORZAR_ZX?'1':'0'); pararCamara(); await encenderCamara(); };
 }
-document.addEventListener('visibilitychange',()=>{ if(document.hidden && CORRE){ pararCamara(); if(VISTA===vContar) vContar(); } });
+document.addEventListener('visibilitychange',()=>{ if(document.hidden && CORRE){ pararCamara(); if(VISTA===VCAM) VCAM(); } });
+
+/* ============ Arreglar códigos de barras (kardex.CODIGOBARRAS) ============ */
+let COD = { objetivo:null, codigo:'', vista:'leer', estandar:true, duenos:[], pend:null, cat:'sin', hechos:0, vuelve:false };
+const enCodigos = () => VISTA === vCodigos;
+function errCod(e){
+  if(e.message==='sesion') return;
+  pito(false);
+  const m = { codigo:t('ecCodigo'), cambio:t('ecCambio'), ocupado:t('ecOcupado'), sinScript:t('ecScript'), vista:t('ecVista'), noGrabo:t('ecNoGrabo'), referenciaRepetida:t('ecRefRep'), permiso:t('ecPermiso'), yaDeshecho:t('ecYa'), noexiste:t('ecNoExiste'), repetido:t('ecRepetido') }[e.message];
+  toast(m || (e.det ? t('error')+': '+e.det : t('sinServidor')), 5000);
+}
+function vCodigos(){
+  VISTA = vCodigos; VCAM = vCodigos; cabecera(t('arreglar'));
+  main.innerHTML = `
+  <div class="card">
+    <div class="camara" id="cam"><video id="vid" playsinline muted></video><div class="mira"></div><div class="linea"></div><div class="estado" id="camE">${t('apunta')}</div></div>
+    <div class="acciones"><button class="btn" id="cOn">${CORRE?t('apagar'):t('encender')}</button></div>
+    <div class="acciones" id="camBtns"></div>
+    <form id="kF" class="fila" style="margin-top:12px"><input class="input" id="kCod" placeholder="${esc(t('codLeaPistola'))}" autocomplete="off" autocapitalize="none" enterkeyhint="go"><button class="btn" style="flex:0 0 auto">${t('codRevisar')}</button></form>
+  </div>
+  <div id="kPan"></div>
+  <div class="card" id="kPend"></div>
+  <div class="acciones" style="margin-bottom:12px"><button class="btn sec" id="kLog">${t('codCambios')}</button><button class="btn sec" id="kVol">${SES&&COD.vuelve?t('codVolverConteo'):t('volver')}</button></div>
+  ${pie()}`;
+  $('cam').style.display = CORRE ? '' : 'none';
+  $('cOn').onclick = () => { if(CORRE){ pararCamara(); vCodigos(); } else encenderCamara(); };
+  $('kF').onsubmit = e => { e.preventDefault(); const c=$('kCod').value.trim(); $('kCod').value=''; if(c) leido(c,true); };
+  $('kLog').onclick = vCambios;
+  $('kVol').onclick = () => { pararCamara(); if(SES&&COD.vuelve) vContar(); else vInicio(); };
+  pintarPanel(); pintarPend(); enfocarPistola();
+}
+// En los PC con pistola lectora el cursor queda siempre listo; en el celular no se abre el teclado
+function enfocarPistola(){ if(matchMedia('(pointer:fine)').matches && $('kCod') && !$('vm')) $('kCod').focus(); }
+function fichaProd(p){ return `<div class="t">${esc(p.descrip)}</div><div class="s nota">${t('ref')} ${esc(p.referencia)}${p.ref_prov?' · '+esc(p.ref_prov):''}${p.activo!=null&&Number(p.activo)!==1?` · <span class="pill falta">${t('codInactivo')}</span>`:''}</div>`; }
+const codTxt = c => c ? `<b class="cod">${esc(c)}</b>` : `<span class="pill falta">${t('codSin')}</span>`;
+function pintarPanel(){
+  const c=$('kPan'); if(!c) return;
+  const o=COD.objetivo, k=COD.codigo;
+  if(COD.vista==='ok'){
+    c.innerHTML = `<div class="card ultima"><div class="nota">${t('codGrabado')}</div>${fichaProd(COD.res.producto)}<div class="cambio">${codTxt(COD.res.antes)} <span class="nota">${t('codPaso')}</span> ${codTxt(COD.res.producto.codigo)}</div>
+      ${COD.res.quitados&&COD.res.quitados.length?`<div class="nota">${t('codQuitado')} ${esc(COD.res.quitados.join(', '))}</div>`:''}
+      <div class="acciones">${COD.sig?`<button class="btn verde" id="xSig">${t('codSigLista')}</button>`:`<button class="btn verde" id="xOtro">${t('codOtro')}</button>`}<button class="btn sec" id="xDes">${t('deshacer')}</button></div></div>`;
+    if($('xSig')) $('xSig').onclick=()=>elegir(COD.sig);
+    if($('xOtro')) $('xOtro').onclick=nuevoCodigo;
+    $('xDes').onclick=()=>deshacer(COD.res.lote);
+    return;
+  }
+  if(o && !k){       // primero el producto: falta leer su código
+    c.innerHTML = `<div class="card ultima"><div class="nota">${t('codLeaDe')}</div>${fichaProd(o)}<div class="cambio">${t('codActual')}: ${codTxt(o.codigo)}</div>${bloqueUM(o,true)}<div class="nota">${t('codEmpaque')}</div>
+      <div class="acciones"><button class="btn sec" id="xCan">${t('cancelar')}</button></div></div>`;
+    $('xCan').onclick=nuevoCodigo; return;
+  }
+  if(k && !o){       // primero el código: ¿de quién es?
+    const d=COD.duenos;
+    if(d.length){
+      c.innerHTML = `<div class="card ultima ${d.length>1?'mal':''}"><div class="nota">${d.length>1?t('codEnVarios'):t('codYaEs')} <b class="cod">${esc(k)}</b></div>${d.map(p=>`<div class="item" data-r="${esc(p.referencia)}"><div class="crece">${fichaProd(p)}</div><div class="s">${esc(UM(p.medida).nombre)}</div></div>`).join('')}
+        ${d.length>1?`<div class="nota">${t('codToqueDueno')}</div>`:''}
+        <div class="acciones">${d.length===1?`<button class="btn verde" id="xBien">${t('codBien')}</button>`:''}<button class="btn ambar" id="xNoes">${t('codNoEs')}</button></div></div>`;
+      if($('xBien')) $('xBien').onclick=nuevoCodigo;
+      $('xNoes').onclick=()=>buscarDueno();
+      if(d.length>1) c.querySelectorAll('[data-r]').forEach(el=>el.onclick=()=>{ COD.objetivo=d.find(x=>x.referencia===el.dataset.r); pintarPanel(); });
+    } else {
+      c.innerHTML = `<div class="card ultima mal"><div class="nota">${t('codNuevo')}</div><div class="t cod">${esc(k)}</div>
+        <div class="acciones"><button class="btn verde" id="xBus">${t('codDeQuien')}</button><button class="btn sec" id="xCan">${t('cancelar')}</button></div></div>`;
+      $('xBus').onclick=()=>buscarDueno(); $('xCan').onclick=nuevoCodigo;
+    }
+    return;
+  }
+  if(k && o){        // confirmar
+    const otros=COD.duenos.filter(x=>x.referencia!==o.referencia), igual=o.codigo===k&&!otros.length;
+    c.innerHTML = `<div class="card ultima ${otros.length||!COD.estandar?'mal':''}"><div class="nota">${igual?t('codYaBien'):t('codConfirme')}</div>${fichaProd(o)}
+      <div class="cambio">${codTxt(o.codigo)} <span class="nota">${t('codPaso')}</span> <b class="cod grande">${esc(k)}</b></div>${bloqueUM(o,true)}
+      ${!COD.estandar?`<div class="aviso">${t('codNoEstandar')}</div>`:''}
+      ${otros.length?`<div class="aviso">${t('codSeQuita')}${otros.map(p=>`<div style="margin-top:6px">${fichaProd(p)}</div>`).join('')}</div>`:''}
+      <div class="acciones">${igual?`<button class="btn verde" id="xCan">${t('codOtro')}</button>`:`<button class="btn ${otros.length?'ambar':'verde'}" id="xGra">${otros.length?t('codMover'):t('codGrabar')}</button><button class="btn sec" id="xCan">${t('cancelar')}</button>`}</div></div>`;
+    $('xCan').onclick=nuevoCodigo;
+    if($('xGra')) $('xGra').onclick=()=>grabarCodigo(otros.length>0);
+    return;
+  }
+  c.innerHTML = `<div class="card"><div class="nota">${t('codAyuda')}</div></div>`;
+}
+function nuevoCodigo(){ COD.objetivo=null; COD.codigo=''; COD.duenos=[]; COD.vista='leer'; pintarPanel(); enfocarPistola(); }
+function elegir(p){ COD.objetivo=p; COD.codigo=''; COD.duenos=[]; COD.vista='leer'; pintarPanel(); $('kPan').scrollIntoView({behavior:'smooth',block:'center'}); enfocarPistola(); }
+async function leidoCodigo(cod, manual){
+  // Con la confirmación en pantalla la cámara no cambia el código: así no se cuela el de otro producto
+  if(!manual && COD.objetivo && COD.codigo) return;
+  if(COD.vista==='ok') { COD.vista='leer'; COD.objetivo=null; }
+  try{ const r = await api('/barras/codigo?cod='+encodeURIComponent(cod));
+    if(!enCodigos()) return;
+    COD.codigo=r.codigo; COD.estandar=r.estandar; COD.duenos=r.duenos; pito(true); pintarPanel(); $('kPan').scrollIntoView({behavior:'smooth',block:'center'});
+  }catch(e){ errCod(e); }
+}
+function buscarDueno(){
+  PAUSA = true;
+  modal(`<h3>${t('codDeQuien')}</h3><div class="nota">${t('codigo')}: <b class="cod">${esc(COD.codigo)}</b></div><input class="input" id="bQ" autocomplete="off" placeholder="${esc(t('codBuscaPor'))}" style="margin-top:8px"><div id="bRes" style="margin-top:8px"></div><div class="acciones"><button class="btn sec" id="bNo">${t('cancelar')}</button></div>`);
+  $('bNo').onclick=cerrarModal; let tm, turno=0;
+  $('bQ').oninput = e => { clearTimeout(tm); const q=e.target.value.trim(); tm=setTimeout(async()=>{
+    const mio=++turno; if(q.length<2){ $('bRes').innerHTML=''; return; }
+    try{ const r = await api('/barras/buscar?q='+encodeURIComponent(q)); if(mio!==turno||!$('bRes')) return;
+      $('bRes').innerHTML = r.length ? r.map(p=>`<div class="item" data-r="${esc(p.referencia)}"><div class="crece">${fichaProd(p)}<div class="s">${esc(UM(p.medida).nombre)} · ${p.codigo?esc(p.codigo):t('codSin')}</div></div></div>`).join('') : `<div class="vacio">${t('ninguno')}</div>`;
+      $('bRes').querySelectorAll('[data-r]').forEach(el=>el.onclick=()=>{ COD.objetivo=r.find(x=>x.referencia===el.dataset.r); cerrarModal(); pintarPanel(); });
+    }catch(err){ errCod(err); } },300); };
+  setTimeout(()=>$('bQ')&&$('bQ').focus(),80);
+}
+let GRABANDO=false;
+async function grabarCodigo(mover){
+  if(GRABANDO) return; GRABANDO=true;
+  const o=COD.objetivo, k=COD.codigo;
+  try{
+    const r = await api('/barras',{method:'POST',body:{referencia:o.referencia,codigo:k,anterior:o.codigo,mover}});
+    pito(true); COD.hechos++; COD.objetivo=null; COD.codigo=''; COD.duenos=[];
+    COD.sig = siguientePend(o.referencia); quitarPend(o.referencia, r.quitados||[]);
+    if(r.sinCambio) COD.vista='leer'; else { COD.vista='ok'; COD.res=r; }
+    if(COD.vuelve && SES){ toast(t('codGrabado')); }
+    pintarPanel(); pintarPend(); enfocarPistola();
+  }catch(e){
+    if(e.message==='repetido'&&e.datos){ COD.duenos=e.datos.duenos; pito(false); pintarPanel(); }
+    else { if(e.message==='cambio'&&e.datos&&e.datos.producto){ COD.objetivo=e.datos.producto; pintarPanel(); } errCod(e); }
+  }finally{ GRABANDO=false; }
+}
+async function deshacer(lote){
+  try{ await api('/barras/deshacer',{method:'POST',body:{lote}}); toast(t('codDeshecho')); COD.sig=null; COD.pend=null;
+    if(enCodigos()){ nuevoCodigo(); pintarPend(); } else vCambios(); }catch(e){ errCod(e); }
+}
+/* --- Lista de trabajo --- */
+function listaPend(){ const p=COD.pend; if(!p) return []; return COD.cat==='sin'?p.sin:COD.cat==='raros'?p.raros:p.repetidos.flatMap(g=>g.productos); }
+function siguientePend(ref){ if(COD.cat==='repetidos') return null; const L=listaPend(), i=L.findIndex(x=>x.referencia===ref); return i<0?null:(L[i+1]||L.find(x=>x.referencia!==ref)||null); }
+function quitarPend(ref, quitados){ const p=COD.pend; if(!p) return;
+  const estaba = p.sin.some(x=>x.referencia===ref)||p.raros.some(x=>x.referencia===ref);
+  p.sin=p.sin.filter(x=>x.referencia!==ref); p.raros=p.raros.filter(x=>x.referencia!==ref); if(estaba) p.bien++;
+  if(quitados.length || p.repetidos.some(g=>g.productos.some(x=>x.referencia===ref))) cargarPend(); }
+async function cargarPend(){
+  const bod=localStorage.getItem('inv_bodega')||(CONF&&CONF.bodegas[0])||'';
+  try{ COD.pend = await api(`/barras/pendientes?bodega=${encodeURIComponent(bod)}&mes=${encodeURIComponent((CONF&&CONF.mes)||'')}`); COD.pend.bodega=bod; }
+  catch(e){ if(enCodigos()&&$('kPend')) $('kPend').innerHTML=`<div class="vacio">${t('sinServidor')}</div><div class="acciones"><button class="btn sec" id="qRe">${t('reintentar')}</button></div>`; if($('qRe')) $('qRe').onclick=()=>{ $('kPend').innerHTML=`<div class="vacio">${t('cargando')}</div>`; cargarPend(); }; return; }
+  pintarPend();
+}
+function pintarPend(){
+  const c=$('kPend'); if(!c) return; const p=COD.pend;
+  if(!p){ c.innerHTML=`<div class="vacio">${t('cargando')}</div>`; cargarPend(); return; }
+  const cats=[['sin',t('codSinCod'),p.sin.length],['repetidos',t('codRepetidos'),p.repetidos.length],['raros',t('codRaros'),p.raros.length]];
+  const av=p.total?Math.floor(100*p.bien/p.total):100;
+  const fila=x=>`<div class="item" data-r="${esc(x.referencia)}"><div class="crece"><div class="t">${esc(x.descrip)}</div><div class="s">${esc(x.referencia)} · ${esc(UM(x.medida).nombre)}${COD.cat!=='sin'?' · '+esc(x.codigo):''}${x.enBodega===false?' · '+t('codSinExist'):''}</div></div></div>`;
+  const q=(COD.filtro||'').trim().toLowerCase(), va=x=>!q||String(x.descrip).toLowerCase().includes(q)||String(x.referencia).toLowerCase().includes(q)||String(x.ref_prov||'').toLowerCase().includes(q);
+  const L=COD.cat==='repetidos'
+    ? p.repetidos.filter(g=>g.productos.some(va)).slice(0,150).map(g=>`<div class="grupo"><div class="nota"><b class="cod">${esc(g.codigo)}</b></div>${g.productos.map(fila).join('')}</div>`).join('')
+    : listaPend().filter(va).slice(0,300).map(fila).join('');
+  c.innerHTML = `<div style="font-weight:800">${t('codPorArreglar')} · ${t('bodega')} ${esc(p.bodega)}</div>
+    <div class="barra"><i style="width:${av}%"></i></div><div class="nota">${n0(p.bien)} ${t('codDe')} ${n0(p.total)} ${t('codListos')} (${av}%)</div>
+    <div class="chips" style="margin-top:8px">${cats.map(([k,l,n])=>`<button class="chip ${COD.cat===k?'on':''}" data-k="${k}">${l} · ${n0(n)}</button>`).join('')}</div>
+    <div class="nota" style="margin-top:8px">${t({sin:'codExpSin',repetidos:'codExpRep',raros:'codExpRar'}[COD.cat])}</div>
+    <input class="input" id="qF" style="margin-top:8px" placeholder="${esc(t('codFiltro'))}" value="${esc(COD.filtro||'')}">
+    <div>${L||`<div class="vacio">${t('codNada')}</div>`}</div>
+    <div class="acciones"><button class="btn sec" id="qRe">${t('recarga')}</button><button class="btn sec" id="qCsv">${t('exportar')}</button></div>`;
+  c.querySelectorAll('[data-k]').forEach(b=>b.onclick=()=>{ COD.cat=b.dataset.k; pintarPend(); });
+  c.querySelectorAll('[data-r]').forEach(el=>el.onclick=()=>{ const x=listaPend().find(y=>y.referencia===el.dataset.r); if(x) elegir(x); });
+  $('qF').oninput=e=>{ COD.filtro=e.target.value; const s=e.target.selectionStart; pintarPend(); $('qF').focus(); $('qF').setSelectionRange(s,s); };
+  $('qRe').onclick=()=>{ COD.pend=null; pintarPend(); };
+  $('qCsv').onclick=()=>csv(`codigos-por-arreglar-${p.bodega}.csv`,[['Problema',t('ref'),t('desc'),'Medida','Proveedor','Codigo'],
+    ...p.sin.map(x=>[t('codSinCod'),x.referencia,x.descrip,x.medida,x.ref_prov,x.codigo]),
+    ...p.repetidos.flatMap(g=>g.productos.map(x=>[t('codRepetidos'),x.referencia,x.descrip,x.medida,x.ref_prov,x.codigo])),
+    ...p.raros.map(x=>[t('codRaros'),x.referencia,x.descrip,x.medida,x.ref_prov,x.codigo])]);
+}
+/* --- Cambios hechos --- */
+async function vCambios(){
+  VISTA = vCambios; pararCamara(); cabecera(t('codCambios'));
+  main.innerHTML = `<div class="acciones" style="margin:0 0 12px"><button class="btn sec" id="gVol">${t('volver')}</button><button class="btn" id="gCsv">${t('exportar')}</button></div><div class="card" id="gL"><div class="vacio">${t('cargando')}</div></div>${pie()}`;
+  $('gVol').onclick=()=>vCodigos();
+  let r=[]; try{ r=await api('/barras/cambios'); }catch(e){ if(e.message!=='sesion'&&$('gL')) $('gL').innerHTML=`<div class="vacio">${t('sinServidor')}</div>`; return; }
+  if(!$('gL')) return;
+  $('gL').innerHTML = r.length ? r.slice(0,300).map(x=>`<div class="item" style="cursor:default"><div class="crece"><div class="t">${esc(x.descrip)}</div><div class="s">${esc(x.referencia)} · ${esc(x.fecha)} · ${esc(x.usuario)}</div><div class="s">${codTxt(x.antes)} ${t('codPaso')} ${codTxt(x.despues)}</div></div>${x.deshecho?`<span class="pill">${t('codYaDeshecho')}</span>`:`<button class="btn sec" data-l="${esc(x.lote)}">${t('deshacer')}</button>`}</div>`).join('') : `<div class="vacio">${t('ninguno')}</div>`;
+  $('gL').querySelectorAll('[data-l]').forEach(b=>b.onclick=()=>{ if(confirm(t('codDeshacerQ'))) deshacer(b.dataset.l); });
+  $('gCsv').onclick=()=>csv('cambios-codigos-de-barras.csv',[[t('fecha'),t('usuarioCol'),t('ref'),t('desc'),'Antes','Despues','Accion','Deshecho'],...r.map(x=>[x.fecha,x.usuario,x.referencia,x.descrip,x.antes,x.despues,x.accion,x.deshecho?'si':''])]);
+}
+async function abrirCodigos(cod){
+  try{ const e = await api('/barras/estado'); if(!e.ok){ toast(t('ecScript'),5000); return; } }catch(e){ errCod(e); return; }
+  pararCamara(); COD={ objetivo:null, codigo:'', vista:'leer', estandar:true, duenos:[], pend:COD.pend, cat:COD.cat, hechos:COD.hechos, vuelve:!!cod };
+  vCodigos(); if(cod) leido(cod,true);
+}
 
 /* ============ Informes ============ */
 async function vInformes(){

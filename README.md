@@ -23,6 +23,18 @@ Reemplaza las terminales WAP: usa las mismas tablas `WAPSESSION`, `WAPDETALLE`, 
 
 Español e inglés. Varios celulares a la vez (cada usuario lleva su propio conteo).
 
+## Arreglar códigos de barras
+Botón **Arreglar códigos de barras** en el inicio (y **Arreglar este código** cuando al contar sale uno que no existe). Sirve con la cámara del celular o con pistola en un PC de la bodega.
+- **Lista de trabajo** de los productos activos con existencia en la bodega: *sin código*, *repetidos* (el mismo código en varios productos) y *para revisar* (no cumple el dígito de control).
+- Se lee el código, se escoge el producto, se confirma y queda grabado en `kardex.CODIGOBARRAS`. Es la **única** columna del ERP que la app puede modificar.
+- Si el código es de otro producto, avisa y pide confirmar antes de pasarlo. Si otra persona cambió el producto mientras tanto, no lo pisa.
+- Después de grabar comprueba en `barrasinventario` que el código nuevo sí encuentra el producto; si no, reversa todo.
+- Cada cambio queda en `INV_BARRAS_LOG` y se puede **deshacer**. La copia original de todos los códigos queda en `INV_BARRAS_RESPALDO`.
+- **Instalar:** correr una vez `sql/3-codigos-de-barras.sql` en SSMS y reiniciar la app.
+- **Quién puede:** en `.env`, `PRIV_CODIGOS` (por defecto `administrador`) y `USUARIOS_CODIGOS` (usuarios sueltos, ej. `term1,term2`).
+
+**Mes del inventario:** con `MES_INVENTARIO=202612` en `.env`, todos los celulares graban en ese mes aunque ya sea enero.
+
 ## Instalación (en el PC o servidor de Distrileco que ve el SQL Server)
 1. Instalar **Node.js 18 o más nuevo** (https://nodejs.org).
 2. Copiar esta carpeta, por ejemplo a `C:\inventario-distrileco`.
@@ -48,6 +60,7 @@ Para que arranque solo con Windows se puede usar `pm2` (`npm i -g pm2 pm2-window
 ## Archivos
 - `server.js`: servidor Node.js/Express (HTTPS) + SQL Server (`mssql`).
 - `consultas.js`: consultas de lectura.
+- `barras.js`: arreglar códigos de barras.
 - `public/`: la app del celular (PWA): `index.html`, `manifest.json`, `sw.js`, imágenes.
 - `sql/`: diagnóstico y usuario de SQL Server para la app.
 - `iniciar.bat`: arranque en Windows.

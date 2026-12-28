@@ -20,7 +20,9 @@ module.exports = {
   bodegas: `
     SELECT DISTINCT RTRIM(bodega) AS bodega
     FROM saldosbodega_2000
-    WHERE mes = @mes AND bodega IS NOT NULL
+    WHERE bodega IS NOT NULL
+      -- si el ERP todavía no ha abierto el mes (ej. 1 de enero), usa el último mes con saldos
+      AND mes = (SELECT MAX(mes) FROM saldosbodega_2000 WHERE mes <= @mes)
     ORDER BY 1`,
 
   // Saldo real del mes por bodega (igual al kardex de Softbusiness):
@@ -38,8 +40,9 @@ module.exports = {
                  FROM saldosbodega_2000 s
                  WHERE s.bodega = @bodega AND s.mes = @mes AND s.referencia = b.referencia
                  HAVING COUNT(*) > 0) x
-    WHERE RTRIM(b.CODIGOBARRAS) = @cod OR RTRIM(b.referencia) = @cod
-    ORDER BY CASE WHEN RTRIM(b.CODIGOBARRAS) = @cod THEN 0 ELSE 1 END`,
+    WHERE RTRIM(b.CODIGOBARRAS) IN (@cod, @alt) OR RTRIM(b.referencia) = @cod
+    ORDER BY CASE WHEN RTRIM(b.CODIGOBARRAS) = @cod THEN 0 WHEN RTRIM(b.CODIGOBARRAS) = @alt THEN 1 ELSE 2 END,
+             CASE WHEN b.ACTIVO = 1 THEN 0 ELSE 1 END`,
 
   // Búsqueda por nombre, referencia, proveedor o parte del código de barras
   buscar: `
