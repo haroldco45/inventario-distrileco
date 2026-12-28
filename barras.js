@@ -48,12 +48,6 @@ const B = {
       GROUP BY RTRIM(CODIGOBARRAS) HAVING COUNT(*) > 1)
     ORDER BY RTRIM(k.CODIGOBARRAS), k.referencia`,
 
-  // Un solo cambio a la vez: dos celulares nunca graban el mismo código al tiempo
-  turno: `
-    DECLARE @x int;
-    EXEC @x = sp_getapplock @Resource = 'INV_BARRAS', @LockMode = 'Exclusive', @LockOwner = 'Transaction', @LockTimeout = 8000;
-    SELECT @x AS turno`,
-
   uno: `SELECT ${COLS} FROM dbo.kardex k WITH (UPDLOCK) WHERE RTRIM(k.referencia) = @ref`,
 
   poner: `UPDATE dbo.kardex SET CODIGOBARRAS = @nuevo WHERE RTRIM(referencia) = @ref; SELECT @@ROWCOUNT AS n`,
@@ -93,7 +87,7 @@ const vacio = c => c === '' || /^0+$/.test(c);
 
 class Freno extends Error { constructor(estado, clave, extra) { super(clave); this.estado = estado; this.clave = clave; this.extra = extra; } }
 
-module.exports = function montar(app, { db, autenticado, h, mesValido, ahoraBogota }) {
+module.exports = function montar(app, { db, enTurno, autenticado, h, mesValido, ahoraBogota }) {
   const lista = v => String(v || '').toLowerCase().split(',').map(s => s.trim()).filter(Boolean);
   const PRIVS = lista(process.env.PRIV_CODIGOS || 'administrador');
   const USUARIOS = lista(process.env.USUARIOS_CODIGOS);
@@ -117,17 +111,8 @@ module.exports = function montar(app, { db, autenticado, h, mesValido, ahoraBogo
     return ESTADO;
   }
 
-  async function enTransaccion(fn) {
-    const tx = new sql.Transaction(await db());
-    await tx.begin();
-    try {
-      const [t] = await consulta(tx, B.turno);
-      if (!t || t.turno < 0) throw new Freno(409, 'ocupado');
-      const r = await fn(tx);
-      await tx.commit();
-      return r;
-    } catch (e) { await tx.rollback().catch(() => {}); throw e; }
-  }
+  // Un solo cambio a la vez: dos celulares nunca graban el mismo código al tiempo
+  const enTransaccion = fn => enTurno('INV_BARRAS', fn);
   async function producto(tx, ref) {
     const r = await consulta(tx, B.uno, { ref });
     if (!r.length) throw new Freno(404, 'noexiste');

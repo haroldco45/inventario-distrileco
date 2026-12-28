@@ -32,7 +32,7 @@ const dbConfig = {
   user: process.env.DB_USUARIO,
   password: process.env.DB_CLAVE,
   port: process.env.DB_PUERTO ? Number(process.env.DB_PUERTO) : undefined,
-  pool: { max: 10, min: 0, idleTimeoutMillis: 30000 },
+  pool: { max: 30, min: 0, idleTimeoutMillis: 30000 },
   requestTimeout: 60000,
   options: {
     instanceName: process.env.DB_INSTANCIA || undefined,
@@ -49,6 +49,34 @@ async function db() {
   pool = await new sql.ConnectionPool(dbConfig).connect();
   pool.on('error', e => console.error('[SQL]', e.message));
   return pool;
+}
+
+// ---------- Turnos: muchos celulares grabando a la vez ----------
+// Cada grabación pide turno (sp_getapplock) para que dos celulares no se bloqueen entre sí.
+// Si SQL Server igual escoge una como víctima (error 1205) o el turno se demora, se repite sola:
+// la transacción ya se reversó completa, así que nunca queda contado dos veces.
+const PEDIR_TURNO = `
+    DECLARE @x int;
+    EXEC @x = sp_getapplock @Resource = @recurso, @LockMode = 'Exclusive', @LockOwner = 'Transaction', @LockTimeout = 10000;
+    SELECT @x AS turno`;
+const espera = ms => new Promise(r => setTimeout(r, ms));
+async function enTurno(recurso, fn) {
+  for (let intento = 1; ; intento++) {
+    const tx = new sql.Transaction(await db());
+    await tx.begin();
+    try {
+      const t = await new sql.Request(tx).input('recurso', sql.NVarChar(60), recurso).query(PEDIR_TURNO);
+      if (t.recordset[0].turno < 0) throw Object.assign(new Error('Hay muchos celulares grabando. Intente de nuevo.'), { number: 1205 });
+      const r = await fn(tx);
+      await tx.commit();
+      return r;
+    } catch (e) {
+      await tx.rollback().catch(() => {});
+      if (e.number !== 1205 || intento >= 5) throw e;
+      console.warn(`[Turno] ${ahoraBogota()} choque en ${recurso}, reintento ${intento}`);
+      await espera(100 * intento + Math.random() * 200);
+    }
+  }
 }
 
 // ---------- Hora real de Colombia (America/Bogota) ----------
@@ -236,23 +264,20 @@ app.post('/api/sesion', autenticado, h(async (req, res) => {
   let id = ya.recordset[0] && ya.recordset[0].id;
   let nueva = false;
   if (id == null) {
-    const tx = new sql.Transaction(p);
-    await tx.begin();
-    try {
+    id = await enTurno('INV_WAP', async tx => {
       const rq = new sql.Request(tx);
       const llave = await nuevaLlave(rq, 'WAPSESSION', 'SESSION_ID');
       rq.input('u', sql.VarChar(20), req.u.cod).input('b', sql.VarChar(20), bodega).input('m', sql.VarChar(10), mes);
       let r;
       if (llave == null) {
         r = await rq.query(`INSERT INTO WAPSESSION (COD_USU, BODEGA, MES) OUTPUT INSERTED.SESSION_ID AS id VALUES (@u, @b, @m)`);
-        id = r.recordset[0].id;
-      } else {
-        rq.input('id', sql.VarChar(40), llave);
-        await rq.query(`INSERT INTO WAPSESSION (SESSION_ID, COD_USU, BODEGA, MES) VALUES (@id, @u, @b, @m)`);
-        id = llave;
+        return r.recordset[0].id;
       }
-      await tx.commit(); nueva = true;
-    } catch (e) { await tx.rollback().catch(() => {}); throw e; }
+      rq.input('id', sql.VarChar(40), llave);
+      await rq.query(`INSERT INTO WAPSESSION (SESSION_ID, COD_USU, BODEGA, MES) VALUES (@id, @u, @b, @m)`);
+      return llave;
+    });
+    nueva = true;
   }
   res.json({ id: String(id), bodega, mes, nueva, lineas: ciego(req.u, await lineas(id)) });
 }));
@@ -272,10 +297,7 @@ app.post('/api/conteo', autenticado, h(async (req, res) => {
   const prod = await buscarProducto(req.body.referencia, s.bodega, s.mes);
   if (!prod) return res.status(404).json({ error: 'noexiste' });
   const saldo = Number(prod.saldo) || 0;
-  const p = await db();
-  const tx = new sql.Transaction(p);
-  await tx.begin();
-  try {
+  const l = await enTurno('INV_WAP', async tx => {
     const rq = new sql.Request(tx);
     rq.input('s', sql.VarChar(40), String(s.id)).input('r', sql.VarChar(60), prod.referencia);
     const act = await rq.query(`SELECT CANT AS cant FROM WAPDETALLE WITH (UPDLOCK, HOLDLOCK)
@@ -294,16 +316,16 @@ app.post('/api/conteo', autenticado, h(async (req, res) => {
       await rq.query(`INSERT INTO WAPDETALLE (SESSION_ID, REFERENCIA, DESCRIP, SALDO, CANT, DIFERENCIA, MEDIDA)
                       VALUES (@s, @r, @d, @sal, @c, @dif, @me)`);
     }
-    await tx.commit();
-    res.json(ciego(req.u, { referencia: prod.referencia, descrip: prod.descrip, medida: prod.medida, saldo, cant: nueva, diferencia: nueva - saldo, antes }));
-  } catch (e) { await tx.rollback().catch(() => {}); throw e; }
+    return { referencia: prod.referencia, descrip: prod.descrip, medida: prod.medida, saldo, cant: nueva, diferencia: nueva - saldo, antes };
+  });
+  res.json(ciego(req.u, l));
 }));
 
 app.delete('/api/conteo', autenticado, h(async (req, res) => {
   const s = await miSesion(req.body.sesion, req.u);
   if (!s) return res.status(404).json({ error: 'nosesion' });
-  await (await db()).request().input('s', sql.VarChar(40), String(s.id)).input('r', sql.VarChar(60), String(req.body.referencia || '').trim())
-    .query(`DELETE FROM WAPDETALLE WHERE SESSION_ID = @s AND RTRIM(REFERENCIA) = @r`);
+  await enTurno('INV_WAP', tx => new sql.Request(tx).input('s', sql.VarChar(40), String(s.id)).input('r', sql.VarChar(60), String(req.body.referencia || '').trim())
+    .query(`DELETE FROM WAPDETALLE WHERE SESSION_ID = @s AND RTRIM(REFERENCIA) = @r`));
   res.json({ ok: true });
 }));
 
@@ -313,14 +335,11 @@ app.post('/api/cerrar', autenticado, h(async (req, res) => {
   if (!s) return res.status(404).json({ error: 'nosesion' });
   const fila = String(req.body.fila == null ? '' : req.body.fila).trim();
   if (esNum('WAPINFORME', 'FILA') && !/^-?\d+(\.\d+)?$/.test(fila)) return res.status(400).json({ error: 'fila' });
-  const p = await db();
-  const tx = new sql.Transaction(p);
-  await tx.begin();
-  try {
+  const r = await enTurno('INV_WAP', async tx => {
     const rq = new sql.Request(tx);
     rq.input('s', sql.VarChar(40), String(s.id));
     const n = await rq.query(`SELECT COUNT(*) AS n FROM WAPDETALLE WHERE SESSION_ID = @s`);
-    if (!n.recordset[0].n) { await tx.rollback(); return res.status(400).json({ error: 'vacia' }); }
+    if (!n.recordset[0].n) return null;
     const llave = await nuevaLlave(rq, 'WAPINFORME', 'ID');
     const fechaSql = esTexto('WAPINFORME', 'FECHA') ? '@f' : 'CONVERT(datetime, @f, 120)';
     rq.input('u', sql.VarChar(20), req.u.cod).input('fi', sql.VarChar(40), corta('WAPINFORME', 'FILA', fila))
@@ -342,9 +361,10 @@ app.post('/api/cerrar', autenticado, h(async (req, res) => {
     if (CFG.borrarSesionAlCerrar) {
       await rq.query(`DELETE FROM WAPDETALLE WHERE SESSION_ID = @s; DELETE FROM WAPSESSION WHERE SESSION_ID = @s;`);
     }
-    await tx.commit();
-    res.json({ informe: String(id), lineas: cop.rowsAffected[0], fecha: ahoraBogota() });
-  } catch (e) { await tx.rollback().catch(() => {}); throw e; }
+    return { informe: String(id), lineas: cop.rowsAffected[0], fecha: ahoraBogota() };
+  });
+  if (!r) return res.status(400).json({ error: 'vacia' });
+  res.json(r);
 }));
 
 // ---------- Informes y comparativo ----------
@@ -369,7 +389,7 @@ app.get('/api/comparativo', autenticado, h(async (req, res) => {
 }));
 
 // ---------- Arreglar códigos de barras (kardex.CODIGOBARRAS) ----------
-const BARRAS = montarBarras(app, { db, autenticado, h, mesValido, ahoraBogota });
+const BARRAS = montarBarras(app, { db, enTurno, autenticado, h, mesValido, ahoraBogota });
 
 app.use('/api', (req, res) => res.status(404).json({ error: 'ruta' }));
 

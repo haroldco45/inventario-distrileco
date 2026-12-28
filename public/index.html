@@ -389,12 +389,13 @@ function cerrarConteo(){
   $('kNo').onclick=cerrarModal;
   $('kOk').onclick=async()=>{ const fila=$('kF').value.trim();
     if(CONF&&CONF.filaNumerica&&!/^\d+$/.test(fila)){ toast(t('filaNum')); return; }
+    if($('kOk').disabled) return; $('kOk').disabled=true; $('kOk').textContent=t('cargando');
     try{ const res = await api('/cerrar',{method:'POST',body:{sesion:SES.id,fila}}); cerrarModal(); pararCamara(); pito(true);
       localStorage.removeItem('inv_ses');
       main.innerHTML = `<div class="hero" style="min-height:170px"><div class="velo"><h1>${t('informeOk')} #${esc(res.informe)}</h1><p>${n0(res.lineas)} ${t('lineas')} · ${esc(SES.bodega)} · ${esc(SES.mes)}</p></div></div>
         <div class="acciones"><button class="btn verde" id="fNue">${t('nuevoConteo')}</button><button class="btn sec" id="fInf">${t('informes')}</button></div>${pie()}`;
       SES=null; $('fNue').onclick=()=>vInicio(); $('fInf').onclick=()=>vInformes();
-    }catch(e){ toast(e.message==='fila'?t('filaNum'):t('error')+': '+(e.det||e.message)); } };
+    }catch(e){ if($('kOk')){ $('kOk').disabled=false; $('kOk').textContent=t('confirmar'); } toast(e.message==='fila'?t('filaNum'):t('error')+': '+(e.det||e.message)); } };
 }
 
 /* ============ Cámara: lector nativo (Android) o ZXing (iPhone y celulares sin lector nativo) ============ */
