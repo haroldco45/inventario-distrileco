@@ -120,13 +120,20 @@ const esTexto = (t, c) => TEXTO.includes(col(t, c).tipo);
 // Recorta texto al largo de la columna para que SQL no rechace el INSERT
 const corta = (t, c, v) => { const L = col(t, c).largo; v = v == null ? '' : String(v); return L && L > 0 ? v.slice(0, L) : v; };
 
-// Nueva llave para SESSION_ID / ID: identidad, número o texto según la columna
+// Nueva llave para SESSION_ID / ID: identidad, número o texto según la columna.
+// El número nuevo debe ser mayor que el de la tabla Y que el de su tabla de líneas
+// (WAPDETALLE / WAPDETINF): el sistema anterior dejó líneas huérfanas con números que ya no
+// tienen encabezado, y si se reutilizan esos números aparecen ítems que nadie contó.
+const HIJA = { WAPSESSION: 'WAPDETALLE', WAPINFORME: 'WAPDETINF' };
 async function nuevaLlave(req, tabla, columna) {
   const k = col(tabla, columna);
   if (k.ident) return null;
-  const r = esNum(tabla, columna)
-    ? await req.query(`SELECT ISNULL(MAX(${columna}),0) + 1 AS n FROM ${tabla} WITH (UPDLOCK, HOLDLOCK)`)
-    : await req.query(`SELECT ISNULL(MAX(TRY_CAST(${columna} AS bigint)),0) + 1 AS n FROM ${tabla} WITH (UPDLOCK, HOLDLOCK)`);
+  const hija = HIJA[tabla];
+  const r = await req.query(`
+    SELECT ISNULL(MAX(n), 0) + 1 AS n FROM (
+      SELECT MAX(TRY_CAST(${columna} AS bigint)) AS n FROM ${tabla} WITH (UPDLOCK, HOLDLOCK)
+      ${hija ? `UNION ALL SELECT MAX(TRY_CAST(${columna} AS bigint)) FROM ${hija} WITH (UPDLOCK, HOLDLOCK)` : ''}
+    ) x`);
   return String(r.recordset[0].n);
 }
 
